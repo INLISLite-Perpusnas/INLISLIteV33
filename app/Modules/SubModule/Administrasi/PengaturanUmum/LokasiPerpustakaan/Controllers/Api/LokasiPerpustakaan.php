@@ -141,6 +141,10 @@ class LokasiPerpustakaan extends \Base\Controllers\BaseResourceController
 	{
 		$data = $this->lokasiperpustakaanModel->find($id);
 		if ($data) {
+			$usages = \App\Libraries\DeleteGuard::usages(\App\Libraries\DeleteGuard::LOKASI_PERPUSTAKAAN, (int) $id);
+			if ($usages) {
+				return $this->fail(\App\Libraries\DeleteGuard::message('Lokasi Perpustakaan', $usages), 409);
+			}
 			$this->lokasiperpustakaanModel->delete($id);
 			$response = [
 				'status'   => 200,

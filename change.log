@@ -95,5 +95,13 @@ change.log 05 November 2026
 33. Meningkatkan security keamanan pada saat upload file.
 34. Menambahkan kolom maksimal perpanjangan peminjaman di halaman jenis anggota
 
-
-
+change.log 03 Desember 2026
+1. Memperbaiki judul pada cetak label eksemplar yang menampilkan kode &#8230; ketika judul dipotong, sekarang memakai karakter "…" (berlaku untuk semua model label)
+2. Memperbaiki posisi nomor panggil pada cetak label model A4-1, A4-2, A4-3, A4-4, A4-4 QR Code, A4-5, A4-6, A4-7, A4-8 dan A4-10 agar berada di tengah kolom secara vertikal
+3. Menambahkan template cetak label Model TJ107-1 (kertas Tom & Jerry 107, hanya barcode, 30 label per lembar) yang sebelumnya error "Invalid file"
+4. Memperbaiki tata letak cetak label Model A4-12 yang judulnya saling menimpa, sekarang label tersusun rapi dalam grid 3 x 8 (24 label per halaman)
+5. Memperbaiki hapus permanen di karantina eksemplar yang error foreign key, eksemplar yang masih memiliki riwayat peminjaman, perpanjangan, baca di tempat atau stock opname dilewati dan tetap di karantina beserta pesan alasannya
+6. Memperbaiki hapus permanen di karantina katalog, katalog yang masih memiliki eksemplar atau file konten digital dilewati dan katalog lainnya tetap dihapus beserta ruas MARC dan data pencarian semantiknya
+7. Menambahkan validasi hapus di master lokasi perpustakaan dan master lokasi ruang, data tidak dapat dihapus selama masih dipakai oleh eksemplar, katalog, transaksi, buku tamu, stock opname dan data terkait lainnya (termasuk endpoint API)
+8. Menambahkan dukungan pesan notifikasi berformat HTML (swal_html) pada notifikasi global yang tidak tertutup otomatis
+9. Menambahkan fitur ganti katalog di edit eksemplar.

@@ -60,17 +60,29 @@ $tanggal_pengadaan = date('Y-m-d', strtotime($eksemplar->TanggalPengadaan));
 						<div class="row">
 							<div class="col-lg-2 col-md-6">
 								<label for="CallNumber">No. Panggil</label>
-								<input type="text" class="form-control" name="CallNumber" id="CallNumber" placeholder="" value="<?= $catalog->CallNumber ?>" readonly />
+								<input type="text" class="form-control" name="CallNumber" id="CallNumber" placeholder="" value="<?= esc($catalog->CallNumber ?? '') ?>" readonly />
 							</div>
 							<div class="col-lg-2 col-md-6">
 								<label>ID Katalog</label>
-								<input type="text" class="form-control" id="Catalog_id2" placeholder="" value="<?= $catalog->ID ?>" readonly />
+								<input type="text" class="form-control" id="Catalog_id2" placeholder="" value="<?= esc($catalog->ID ?? '') ?>" readonly />
 							</div>
 							<div class="col-lg-8 col-md-12">
 								<label>Judul Katalog</label>
-								<input type="text" class="form-control" id="Title" placeholder="" value="<?= $catalog->Title ?>" readonly />
+								<div class="input-group">
+									<input type="text" class="form-control" id="Title" placeholder="" value="<?= esc($catalog->Title ?? '') ?>" readonly />
+									<button type="button" class="btn btn-warning" id="btnGantiKatalog"
+										data-bs-toggle="modal" data-bs-target="#modal_katalog" data-toggle="modal" data-target="#modal_katalog">
+										<i class="fa fa-exchange-alt"></i> Ganti Katalog
+									</button>
+								</div>
 							</div>
 						</div>
+					</div>
+					<div id="gantiKatalogInfo" class="alert alert-warning mb-0 mt-2" style="display:none;">
+						<i class="fa fa-info-circle"></i>
+						Eksemplar akan dipindahkan dari katalog ID <b><?= esc($catalog->ID ?? '') ?></b> ke katalog ID <b id="gantiKatalogBaru"></b> setelah klik <b>Simpan</b>.
+						<?php if ((int) ($catalog->Worksheet_id ?? 0) === 4) : ?>Edisi serial akan dikosongkan karena milik katalog lama.<?php endif; ?>
+						<a href="javascript:void(0);" id="batalGantiKatalog" class="ms-2">Batalkan</a>
 					</div>
 				</div>
 			</div>
@@ -614,4 +626,33 @@ $tanggal_pengadaan = date('Y-m-d', strtotime($eksemplar->TanggalPengadaan));
 </script>
 
 <?= $this->include('Eksemplar\Views\modal_katalog'); ?>
+<script>
+	// Ganti katalog: modal_katalog mengisi #Catalog_id, #Catalog_id2, #CallNumber, #Title.
+	// Di sini hanya ditampilkan penanda perubahan dan opsi batal; perubahan disimpan saat klik Simpan.
+	(function() {
+		var original = {
+			id: $('#Catalog_id').val(),
+			callNumber: $('#CallNumber').val(),
+			title: $('#Title').val()
+		};
+
+		function refreshInfo() {
+			var changed = String($('#Catalog_id').val()) !== String(original.id);
+			$('#gantiKatalogBaru').text($('#Catalog_id').val());
+			$('#gantiKatalogInfo').toggle(changed);
+		}
+
+		$('body').on('click', '#tbl_katalog tbody tr .btnAddtoForm', function() {
+			setTimeout(refreshInfo, 0);
+		});
+
+		$('#batalGantiKatalog').on('click', function() {
+			$('#Catalog_id').val(original.id);
+			$('#Catalog_id2').val(original.id);
+			$('#CallNumber').val(original.callNumber);
+			$('#Title').val(original.title);
+			refreshInfo();
+		});
+	})();
+</script>
 <?= $this->endSection('script'); ?>

@@ -1,4 +1,5 @@
 <?php
+include_once __DIR__ . '/_callnumber.php';
 $pdf = new TCPDF(PDF_PAGE_ORIENTATION, PDF_UNIT, PDF_PAGE_FORMAT, true, 'UTF-8', false);
 $pdf->SetPrintHeader(false);
 $pdf->AddPage();
@@ -34,7 +35,7 @@ foreach ($LabelData as $LabelData) :
 						<td style="border:solid 1px #CCC; height:62px; text-align: center; vertical-align: middle; width:212px; font-size: 12px' . $warna . '">' . $LabelData['NamaPerpustakaan'] . '</td>
 					</tr>
 					<tr>
-						<td style="height:150px; border-bottom:solid 1px #CCC; border-right:solid 1px #CCC; border-left:solid 1px #CCC; font-weight: normal; font-size: 16px; text-align: center; vertical-align: middle;">' . implode('<br>', array_map('htmlspecialchars', preg_split('/[\s\/]+/', trim($LabelData['CallNumber'])))) . '</td>
+						<td style="height:150px; border-bottom:solid 1px #CCC; border-right:solid 1px #CCC; border-left:solid 1px #CCC; font-weight: normal; font-size: 16px; text-align: center; vertical-align: middle;">' . label_callnumber_html($LabelData['CallNumber'], 7.6, 16) . '</td>
 					</tr>
 				</table>
 			</td>';

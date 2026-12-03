@@ -45,6 +45,15 @@ class LokasiRuang extends \Base\Controllers\BaseController
             $this->session->setFlashdata('swal_text', 'Sorry you have to provide parameter (id)');
             return redirect()->to('master-lokasi-ruang');
         }
+
+        $usages = \App\Libraries\DeleteGuard::usages(\App\Libraries\DeleteGuard::LOKASI_RUANG, $id);
+        if ($usages) {
+            $this->session->setFlashdata('swal_icon', 'warning');
+            $this->session->setFlashdata('swal_title', 'Tidak Dapat Dihapus');
+            $this->session->setFlashdata('swal_html', esc(\App\Libraries\DeleteGuard::message('Lokasi Ruang', $usages)));
+            return redirect()->to('master-lokasi-ruang');
+        }
+
         $lokasiruangDelete = $this->lokasiruangModel->delete($id);
         if ($lokasiruangDelete) {
             $this->session->setFlashdata('swal_icon', 'success');

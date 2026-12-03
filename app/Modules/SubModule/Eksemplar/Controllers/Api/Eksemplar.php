@@ -59,7 +59,7 @@ class Eksemplar extends \Base\Controllers\BaseResourceController
 		$dataTable = DataTable::of($builder)
 			->addNumbering('no')
 			->edit('ID', function ($row) {
-				$html = '<a href="javascript:void(0)" class="btn btn-success btn-sm btnAddtoForm" data-id="' . $row->ID . '" data-callnumber="' . $row->CallNumber . '" data-title="' . $row->Title . '"><i class="fa fa-check-square"></i> Pilih</a>';
+				$html = '<a href="javascript:void(0)" class="btn btn-success btn-sm btnAddtoForm" data-id="' . (int) $row->ID . '" data-callnumber="' . esc((string) $row->CallNumber, 'attr') . '" data-title="' . esc((string) $row->Title, 'attr') . '"><i class="fa fa-check-square"></i> Pilih</a>';
 				return $html;
 			})
 			->edit('ISBN', function ($row) {

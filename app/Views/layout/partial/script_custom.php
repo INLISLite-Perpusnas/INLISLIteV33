@@ -48,9 +48,17 @@
 	// 	toggleUserProfile();
 	// });
 
-	/* SweetAlert - Flash global (swal_icon / swal_title / swal_text) */
+	/* SweetAlert - Flash global (swal_icon / swal_title / swal_text, atau swal_html) */
 	<?php $swal_icon = session()->getFlashdata('swal_icon'); ?>
-	<?php if ($swal_icon): ?>
+	<?php $swal_html = session()->getFlashdata('swal_html'); ?>
+	<?php if ($swal_icon && $swal_html): ?>
+	// swal_html: HTML dari controller (nilai dinamis sudah di-esc), tetap tampil sampai ditutup
+	Swal.fire({
+		icon:  <?= json_encode((string) $swal_icon) ?>,
+		title: <?= json_encode((string) (session()->getFlashdata('swal_title') ?? '')) ?>,
+		html:  <?= json_encode((string) $swal_html) ?>,
+	});
+	<?php elseif ($swal_icon): ?>
 	Swal.fire({
 		icon:  '<?= esc($swal_icon) ?>',
 		title: '<?= esc(session()->getFlashdata('swal_title') ?? '') ?>',

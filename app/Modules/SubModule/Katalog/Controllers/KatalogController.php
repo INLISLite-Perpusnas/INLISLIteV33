@@ -347,49 +347,83 @@ class KatalogController extends \Base\Controllers\BaseController
 
     public function hapus_permanen()
     {
-        // 1. Ambil ID dari request (get atau post)
         $IDs = $this->request->getVar('ID');
-        $ids_to_delete = [];
 
-        if (!empty($IDs) && is_array($IDs)) {
-            // 2. Loop untuk memastikan data bersih dan masuk ke array penampung
-            foreach ($IDs as $ID) {
-                $ids_to_delete[] = $ID;
-            }
-
-            // 3. Cek apakah ada katalog yang masih memiliki eksemplar
-            $katalog_with_eksemplar = [];
-            foreach ($ids_to_delete as $catalog_id) {
-                $jumlah = $this->eksemplarModel->where('Catalog_id', $catalog_id)->countAllResults();
-                if ($jumlah > 0) {
-                    $katalog = $this->katalogModel->find($catalog_id);
-                    $katalog_with_eksemplar[] = ($katalog->BIBID ?? $catalog_id) . ' - ' . ($katalog->Title ?? '') . ' <b>(' . $jumlah . ' eksemplar)</b>';
-                }
-            }
-
-            if (!empty($katalog_with_eksemplar)) {
-                $list = implode('<br>', $katalog_with_eksemplar);
-                $this->session->setFlashdata('swal_icon', 'warning');
-                $this->session->setFlashdata('swal_title', 'Tidak Dapat Dihapus');
-                $this->session->setFlashdata('swal_html', 'Katalog berikut masih memiliki eksemplar, hapus eksemplarnya terlebih dahulu:<br><br>' . $list);
-                return redirect()->back();
-            }
-
-            // 4. Eksekusi penghapusan
-            // Hapus detailnya dulu (Ruas) agar tidak ada data yatim (orphaned data)
-            $this->katalogRuasModel->whereIn('CatalogId', $ids_to_delete)->delete();
-
-            // Hapus data utama (Katalog)
-            // Memberikan array ID langsung ke fungsi delete() adalah cara batch delete di CI4
-            $this->katalogModel->delete($ids_to_delete);
-
-            $this->session->setFlashdata('swal_icon', 'success');
-            $this->session->setFlashdata('swal_title', 'Berhasil');
-            $this->session->setFlashdata('swal_text', 'Berhasil dihapus permanen');
-        } else {
+        if (empty($IDs) || !is_array($IDs)) {
             $this->session->setFlashdata('swal_icon', 'warning');
             $this->session->setFlashdata('swal_title', 'Peringatan');
             $this->session->setFlashdata('swal_text', 'Pilih katalog yang akan dihapus permanen terlebih dahulu');
+            return redirect()->back();
+        }
+
+        $ids = array_values(array_unique(array_filter(array_map('intval', $IDs))));
+
+        try {
+            $db = db_connect();
+
+            // Katalog yang masih dirujuk data lain tidak dihapus agar data tersebut tetap utuh;
+            // katalog lain tetap diproses, yang tertahan dilaporkan beserta alasannya.
+            // [tabel, kolom, alasan, hitung jumlah]
+            $references = [
+                ['collections',  'Catalog_id', 'eksemplar',          true],
+                ['catalogfiles', 'Catalog_id', 'file konten digital', true],
+            ];
+
+            $blocked = []; // ID => [alasan, ...]
+            foreach ($references as [$table, $column, $reason, $withCount]) {
+                if (!$db->tableExists($table)) {
+                    continue;
+                }
+                $rows = $db->table($table)->select($column . ' AS cid, COUNT(*) AS jumlah')
+                    ->whereIn($column, $ids)->groupBy($column)->get()->getResultArray();
+                foreach ($rows as $row) {
+                    $blocked[(int) $row['cid']][] = $withCount ? $row['jumlah'] . ' ' . $reason : $reason;
+                }
+            }
+
+            $deletable = array_values(array_diff($ids, array_keys($blocked)));
+
+            if (!empty($deletable)) {
+                $db->transException(true)->transStart();
+                // Data turunan ikut dihapus: ruas MARC dan vektor pencarian semantik
+                $this->katalogRuasModel->whereIn('CatalogId', $deletable)->delete();
+                if ($db->tableExists('catalog_embeddings')) {
+                    $db->table('catalog_embeddings')->whereIn('Catalog_id', $deletable)->delete();
+                }
+                $this->katalogModel->delete($deletable);
+                $db->transComplete();
+            }
+
+            if (empty($blocked)) {
+                $this->session->setFlashdata('swal_icon', 'success');
+                $this->session->setFlashdata('swal_title', 'Berhasil');
+                $this->session->setFlashdata('swal_text', count($deletable) . ' katalog berhasil dihapus permanen');
+            } else {
+                $catalogs = $db->table('catalogs')->select('ID, BIBID, Title')
+                    ->whereIn('ID', array_keys($blocked))->get()->getResultArray();
+
+                $items = '';
+                foreach (array_slice($catalogs, 0, 10) as $row) {
+                    $items .= '<li><b>' . esc($row['BIBID'] ?: $row['ID']) . '</b> - '
+                        . esc(mb_strimwidth((string) $row['Title'], 0, 60, '…')) . ' ('
+                        . esc(implode(', ', $blocked[(int) $row['ID']])) . ')</li>';
+                }
+                if (count($catalogs) > 10) {
+                    $items .= '<li>dan ' . (count($catalogs) - 10) . ' katalog lainnya</li>';
+                }
+
+                $this->session->setFlashdata('swal_icon', empty($deletable) ? 'error' : 'warning');
+                $this->session->setFlashdata('swal_title', empty($deletable) ? 'Tidak Dapat Dihapus' : 'Sebagian Dihapus');
+                $this->session->setFlashdata('swal_html',
+                    (empty($deletable) ? '' : count($deletable) . ' katalog berhasil dihapus permanen.<br><br>')
+                    . count($blocked) . ' katalog tidak dapat dihapus karena masih memiliki data terkait:'
+                    . '<ul style="text-align:left; margin-top:8px;">' . $items . '</ul>'
+                    . 'Hapus eksemplar/file konten digitalnya terlebih dahulu. Katalog ini tetap berada di karantina.');
+            }
+        } catch (\Throwable $e) {
+            $this->session->setFlashdata('swal_icon', 'error');
+            $this->session->setFlashdata('swal_title', 'Terjadi Kesalahan');
+            $this->session->setFlashdata('swal_text', 'Gagal menghapus katalog: ' . $e->getMessage());
         }
 
         return redirect()->back();
