@@ -39,4 +39,5 @@ $routes->group('api/sirkulasi-pelanggaran', ['namespace' => 'Pelanggaran\Control
 	$subroutes->add('datatable', 'Pelanggaran::datatable');
 	$subroutes->add('datatable/(:any)', 'Pelanggaran::datatable/$1');
 	$subroutes->add('switch/(:any)', 'Pelanggaran::switch/$1');
+	$subroutes->post('update_field/(:num)', 'Pelanggaran::updateField/$1');
 });
