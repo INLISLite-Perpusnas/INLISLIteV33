@@ -30,7 +30,24 @@ class AnggotaPrintController extends \Base\Controllers\BaseController
 
         $anggota = $db->table('members m')->select('m.*')->where('m.id', $id)->get()->getRow();
         if (!$anggota) {
-            throw new \Exception('Data anggota tidak ditemukan');
+            return $this->gagalCetak("Data anggota dengan ID {$id} tidak ditemukan.");
+        }
+
+        // Data wajib untuk kartu; jika kosong kembali ke daftar anggota dengan penyebabnya
+        $kurang = [];
+        if (trim((string) $anggota->MemberNo) === '') {
+            $kurang[] = 'Nomor Anggota belum diisi';
+        }
+        if (empty($anggota->JenisAnggota_id)) {
+            $kurang[] = 'Jenis Anggota belum diisi';
+        } elseif (!$this->jenisanggotaModel->find($anggota->JenisAnggota_id)) {
+            $kurang[] = "Jenis Anggota (ID {$anggota->JenisAnggota_id}) tidak ada di master Jenis Anggota";
+        }
+        if ($kurang) {
+            $nama = trim(($anggota->MemberNo ?? '') . ' - ' . ($anggota->Fullname ?? ''), ' -');
+            return $this->gagalCetak('Kartu anggota <b>' . esc($nama) . '</b> tidak dapat dicetak:<br>- '
+                . implode('<br>- ', array_map('esc', $kurang))
+                . '<br><br>Lengkapi data anggota melalui menu Edit, lalu cetak ulang.');
         }
         $this->data['anggota'] = $anggota;
 
@@ -100,6 +117,15 @@ class AnggotaPrintController extends \Base\Controllers\BaseController
         $this->data['can_edit_layout'] = is_allowed('anggota/uploadbackground', null, false);
 
         echo view('Anggota\Views\pdf\pdf1', $this->data);
+    }
+
+    /** Kembali ke daftar anggota dengan notifikasi SweetAlert berisi penyebab gagal cetak. */
+    private function gagalCetak(string $html)
+    {
+        session()->setFlashdata('swal_icon', 'error');
+        session()->setFlashdata('swal_title', 'Gagal Cetak Kartu');
+        session()->setFlashdata('swal_html', $html);
+        return redirect()->to('/anggota');
     }
 
     /**

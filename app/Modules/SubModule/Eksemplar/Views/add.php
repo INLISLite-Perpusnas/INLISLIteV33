@@ -579,13 +579,13 @@ $catalog = get_catalog($catalog_id);
                             </div>
                             <input type="text" class="form-control"
                                 name="NomorBarcode${i}" id="NomorBarcode_${i}"
-                                placeholder="${barcodeUsesItemId ? 'Dibuat saat disimpan' : 'No. Barcode'}" readonly />
+                                placeholder="${barcodeUsesItemId ? 'Kosongkan = Item ID otomatis' : 'Kosongkan = ikut No. Induk'}" value="" />
                             <div class="input-group-prepend">
                                 <span class="input-group-text">No. RFID</span>
                             </div>
                             <input type="text" class="form-control"
                                 name="RFID${i}" id="RFID_${i}"
-                                placeholder="${rfidUsesItemId ? 'Dibuat saat disimpan' : 'No. RFID'}" readonly />
+                                placeholder="${rfidUsesItemId ? 'Kosongkan = Item ID otomatis' : 'Kosongkan = ikut No. Induk'}" value="" />
                         </div>
                     </div>
                 `;
@@ -593,10 +593,22 @@ $catalog = get_catalog($catalog_id);
             $('#eksemplar-container').html(html);
         }
 
+        // No. Barcode / RFID boleh diisi manual. Selama belum diubah manual (atau dikosongkan),
+        // nilainya ikut No. Induk; mode Item ID dibiarkan kosong dan dibuat saat disimpan.
         $('#eksemplar-container').on('input', 'input[name^="NoInduk"]', function() {
             var row = $(this).closest('[id^="eksemplar-row-"]');
-            if (!barcodeUsesItemId) row.find('input[name^="NomorBarcode"]').val(this.value);
-            if (!rfidUsesItemId) row.find('input[name^="RFID"]').val(this.value);
+            var noInduk = this.value;
+            [
+                [row.find('input[name^="NomorBarcode"]'), barcodeUsesItemId],
+                [row.find('input[name^="RFID"]'), rfidUsesItemId]
+            ].forEach(function(pair) {
+                var $field = pair[0];
+                if (pair[1]) return;
+                var auto = $field.data('auto') || '';
+                if ($field.val() === '' || $field.val() === auto) {
+                    $field.val(noInduk).data('auto', noInduk);
+                }
+            });
         });
 
         // =====================================================

@@ -84,9 +84,14 @@ class EksemplarFormController extends \Base\Controllers\BaseController
 
                         try {
                             for ($i = 1; $i <= $total; $i++) {
+                                $manualBarcode = '';
+                                $manualRfid    = '';
                                 if ($NomorInduk == "Manual") {
                                     $idx     = $i - 1;
                                     $noInduk = isset($post['NoInduk' . $idx]) ? $post['NoInduk' . $idx] : '';
+                                    // Barcode/RFID manual; kosong = ikut logika otomatis di bawah
+                                    $manualBarcode = trim((string) ($post['NomorBarcode' . $idx] ?? ''));
+                                    $manualRfid    = trim((string) ($post['RFID' . $idx] ?? ''));
                                 } else {
                                     $collectionData = [
                                         'worksheet_id' => $worksheet_id,
@@ -137,8 +142,10 @@ class EksemplarFormController extends \Base\Controllers\BaseController
 
                                 $itemId = $this->db->insertID();
                                 $itemNumber = str_pad((string) $itemId, 11, '0', STR_PAD_LEFT);
-                                $nomorBarcode = ($barcodeSource === 'Item ID') ? $itemNumber : $noInduk;
-                                $rfid = ($rfidSource === 'Item ID') ? $itemNumber : $noInduk;
+                                $nomorBarcode = $manualBarcode !== '' ? $manualBarcode
+                                    : (($barcodeSource === 'Item ID') ? $itemNumber : $noInduk);
+                                $rfid = $manualRfid !== '' ? $manualRfid
+                                    : (($rfidSource === 'Item ID') ? $itemNumber : $noInduk);
 
                                 if (!$this->db->table('collections')->where('ID', $itemId)->update([
                                     'NomorBarcode' => $nomorBarcode,
@@ -265,8 +272,11 @@ class EksemplarFormController extends \Base\Controllers\BaseController
 
                 $noInduk = isset($post['NoInduk0']) ? $post['NoInduk0'] : (isset($post['NoInduk']) ? $post['NoInduk'] : $eksemplar->NoInduk);
                 $itemId = str_pad((string) $eksemplar->ID, 11, '0', STR_PAD_LEFT);
-                $nomorBarcode = $this->data['barcodeUsesItemId'] ? $itemId : $noInduk;
-                $rfid = $this->data['rfidUsesItemId'] ? $itemId : $noInduk;
+                // Barcode/RFID boleh diisi manual; kosong = dibuat ulang dari Item ID / No. Induk
+                $manualBarcode = trim((string) ($post['NomorBarcode0'] ?? ''));
+                $manualRfid    = trim((string) ($post['RFID0'] ?? ''));
+                $nomorBarcode = $manualBarcode !== '' ? $manualBarcode : ($this->data['barcodeUsesItemId'] ? $itemId : $noInduk);
+                $rfid = $manualRfid !== '' ? $manualRfid : ($this->data['rfidUsesItemId'] ? $itemId : $noInduk);
 
                 $update = [
                     'Location_Library_id' => $post['Location_Library_id'],

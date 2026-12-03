@@ -114,11 +114,11 @@ $tanggal_pengadaan = date('Y-m-d', strtotime($eksemplar->TanggalPengadaan));
 						<label>Eksemplar</label>
 						<div class="input-group">
 							<div class="input-group-prepend"><span class="input-group-text">No. Induk: </span></div>
-							<input type="text" class="form-control" name="NoInduk0" id="NoInduk_0" placeholder="" value="<?= $eksemplar->NoInduk ?>" />
+							<input type="text" class="form-control" name="NoInduk0" id="NoInduk_0" placeholder="" value="<?= esc($eksemplar->NoInduk, 'attr') ?>" />
 							<div class="input-group-prepend"><span class="input-group-text">No. Barcode: </span></div>
-							<input type="text" class="form-control" name="NomorBarcode0" id="NomorBarcode_0" placeholder="" value="<?= $eksemplar->NomorBarcode ?>" />
+							<input type="text" class="form-control" name="NomorBarcode0" id="NomorBarcode_0" placeholder="" value="<?= esc($eksemplar->NomorBarcode, 'attr') ?>" />
 							<div class="input-group-prepend"><span class="input-group-text">No. RFID: </span></div>
-							<input type="text" class="form-control" name="RFID0" id="RFID_0" placeholder="" value="<?= $eksemplar->RFID ?>" />
+							<input type="text" class="form-control" name="RFID0" id="RFID_0" placeholder="" value="<?= esc($eksemplar->RFID, 'attr') ?>" />
 						</div>
 					</div>
 				</div>
@@ -518,11 +518,22 @@ $tanggal_pengadaan = date('Y-m-d', strtotime($eksemplar->TanggalPengadaan));
 		var itemId = <?= json_encode(str_pad((string) $eksemplar->ID, 11, '0', STR_PAD_LEFT)) ?>;
 		var barcodeUsesItemId = <?= $barcodeUsesItemId ? 'true' : 'false' ?>;
 		var rfidUsesItemId = <?= $rfidUsesItemId ? 'true' : 'false' ?>;
-		$('#NomorBarcode_0, #RFID_0').prop('readonly', true);
+		// No. Barcode / RFID boleh diubah manual; dikosongkan = dibuat ulang otomatis saat disimpan.
+		// Selama nilainya masih hasil otomatis, ikut berubah saat No. Induk diubah.
+		var autoOf = function(usesItemId, noInduk) { return usesItemId ? itemId : noInduk; };
+		$('#NomorBarcode_0').data('auto', autoOf(barcodeUsesItemId, $('#NoInduk_0').val()));
+		$('#RFID_0').data('auto', autoOf(rfidUsesItemId, $('#NoInduk_0').val()));
+		$('#NomorBarcode_0, #RFID_0').attr('placeholder', 'Kosongkan = otomatis');
 		$('#NoInduk_0').on('input', function() {
-			$('#NomorBarcode_0').val(barcodeUsesItemId ? itemId : this.value);
-			$('#RFID_0').val(rfidUsesItemId ? itemId : this.value);
-		}).trigger('input');
+			var noInduk = this.value;
+			[[$('#NomorBarcode_0'), barcodeUsesItemId], [$('#RFID_0'), rfidUsesItemId]].forEach(function(pair) {
+				var $field = pair[0];
+				if ($field.val() === '' || $field.val() === $field.data('auto')) {
+					var auto = autoOf(pair[1], noInduk);
+					$field.val(auto).data('auto', auto);
+				}
+			});
+		});
 		<?php endif; ?>
 
 		// Enable tombol edit partner jika ada pilihan
