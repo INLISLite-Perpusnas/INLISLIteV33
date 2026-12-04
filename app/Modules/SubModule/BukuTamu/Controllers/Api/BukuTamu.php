@@ -46,10 +46,25 @@ class BukuTamu extends \Base\Controllers\BaseResourceController
 			->select('location_library.Name as LocationLibrary_name')
 			->join('locations', 'locations.ID = a.Location_id', 'left')
 			->join('location_library', 'location_library.ID = locations.LocationLibrary_id', 'left')
+			// Pekerjaan & pendidikan: isian buku tamu, jika kosong pakai data anggota
+			->select('mpa.Pekerjaan as PekerjaanTamu, mpda.Nama as PendidikanTamu')
+			->select('mpm.Pekerjaan as PekerjaanAnggota, mpdm.Nama as PendidikanAnggota')
+			->join('master_pekerjaan mpa', 'mpa.id = a.Profesi_id', 'left')
+			->join('master_pendidikan mpda', 'mpda.id = a.PendidikanTerakhir_id', 'left')
+			// MemberNo bisa ganda: ambil satu anggota saja agar baris tidak berlipat
+			->join('members m', 'm.ID = (SELECT MAX(mx.ID) FROM members mx WHERE mx.MemberNo = a.NoAnggota)', 'left', false)
+			->join('master_pekerjaan mpm', 'mpm.id = m.Job_id', 'left')
+			->join('master_pendidikan mpdm', 'mpdm.id = m.EducationLevel_id', 'left')
 			->where('a.NoAnggota IS NOT NULL');
 
 		$dataTable = DataTable::of($builder)
 			->addNumbering('no')
+			->add('Pekerjaan_name', function ($row) {
+				return esc($row->PekerjaanTamu ?: ($row->PekerjaanAnggota ?: '-'));
+			})
+			->add('Pendidikan_name', function ($row) {
+				return esc($row->PendidikanTamu ?: ($row->PendidikanAnggota ?: '-'));
+			})
 			->edit('VisitDate', function ($row) {
 				$html   = '<b>' . $row->VisitDate . '</b>';
 				return $html;

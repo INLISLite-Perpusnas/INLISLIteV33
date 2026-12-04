@@ -69,6 +69,8 @@ if ($slug === null) {
                         <th class="text-center" width="120">Tgl. Kunjungan</th>
                         <th class="text-center" width="120">Nama Anggota</th>
                         <th class="text-center" width="100">Nomor Anggota</th>
+                        <th class="text-center">Pekerjaan</th>
+                        <th class="text-center">Pendidikan</th>
                         <th class="text-center">Lokasi Perpustakaan</th>
                         <th class="text-center">Lokasi Ruang</th>
                         <th class="text-center" style="min-width: 150px;">Aksi</th>
@@ -127,6 +129,16 @@ if ($slug === null) {
                     data: 'Member_no'
                 },
                 {
+                    data: 'Pekerjaan_name',
+                    searchable: false,
+                    orderable: false
+                },
+                {
+                    data: 'Pendidikan_name',
+                    searchable: false,
+                    orderable: false
+                },
+                {
                     data: 'LocationLibrary_name',
                     className: 'text-center'
                 },
@@ -141,11 +153,11 @@ if ($slug === null) {
                 },
             ],
             "columnDefs": [{
-                    targets: [0, 6],
+                    targets: [0, 8],
                     searchable: false
                 },
                 {
-                    targets: [0, 6],
+                    targets: [0, 8],
                     orderable: false
                 },
             ],

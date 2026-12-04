@@ -88,6 +88,7 @@ class DataTable
 					}
 				}
 				$newColumnsAlias[] = $column;
+				$this->columnsAlias = $newColumnsAlias;
 				break;
 			default:
 				$newColumnsAlias = [];
