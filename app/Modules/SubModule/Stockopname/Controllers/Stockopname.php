@@ -718,6 +718,64 @@ class Stockopname extends \Base\Controllers\BaseController
         }
     }
 
+    /**
+     * Pindahkan koleksi yang belum di-stock opname ke karantina eksemplar.
+     * Koleksi yang sedang dipinjam dilewati.
+     */
+    public function update_karantina()
+    {
+        if (!is_allowed('stockopname/edit', null, false) && !is_allowed('eksemplar/proses_karantina', null, false)) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status' => 'error',
+                'message' => 'Anda tidak memiliki akses untuk memindahkan koleksi ke karantina.',
+            ]);
+        }
+
+        $ids = (array) ($this->request->getPost('collection_ids') ?? []);
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if ($ids === []) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Tidak ada koleksi yang dipilih.']);
+        }
+
+        $db = db_connect();
+        $rows = $db->table('collections')->select('ID, NomorBarcode, IsQUARANTINE')->whereIn('ID', $ids)->get()->getResult();
+        $dipinjam = array_column($db->table('collectionloanitems')->select('Collection_id')
+            ->whereIn('Collection_id', $ids)->where('LoanStatus', 'Loan')->get()->getResultArray(), 'Collection_id');
+
+        $moveIds = [];
+        $skipped = [];
+        foreach ($rows as $row) {
+            if (in_array($row->ID, $dipinjam)) {
+                $skipped[] = $row->NomorBarcode;
+            } elseif ((int) $row->IsQUARANTINE !== 1) {
+                $moveIds[] = (int) $row->ID;
+            }
+        }
+
+        if ($moveIds !== []) {
+            $db->table('collections')->whereIn('ID', $moveIds)->update([
+                'IsQUARANTINE'        => 1,
+                'QUARANTINEDBY'       => user_id(),
+                'QUARANTINEDDATE'     => date('Y-m-d'),
+                'QUARANTINEDTERMINAL' => $this->request->getIPAddress(),
+                'UpdateBy'            => user_id(),
+                'UpdateDate'          => date('Y-m-d H:i:s'),
+            ]);
+        }
+
+        $message = number_format(count($moveIds)) . ' koleksi dipindahkan ke karantina eksemplar.';
+        if ($skipped !== []) {
+            $message .= '<br><br>' . count($skipped) . ' koleksi dilewati karena sedang dipinjam: <b>'
+                . esc(implode(', ', array_slice($skipped, 0, 10))) . (count($skipped) > 10 ? ', ...' : '') . '</b>';
+        }
+
+        return $this->response->setJSON([
+            'status'  => $moveIds !== [] ? 'success' : 'warning',
+            'moved'   => count($moveIds),
+            'message' => $message,
+        ]);
+    }
+
     public function deleteDetail($detailId = null)
     {
         if (empty($detailId)) {

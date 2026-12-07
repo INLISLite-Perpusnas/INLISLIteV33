@@ -16,6 +16,7 @@ $routes->group('stockopname', ['namespace' => 'Stockopname\Controllers'], functi
     $subroutes->add('scanBarcode', 'Stockopname::scanBarcode');
     $subroutes->add('updateDetail', 'Stockopname::updateDetail');
     $subroutes->add('updateCollection', 'Stockopname::updateCollection');
+    $subroutes->post('update_karantina', 'Stockopname::update_karantina');
     $subroutes->delete('deleteDetail/(:num)', 'Stockopname::deleteDetail/$1');
     $subroutes->get('getCollectionInfo', 'Stockopname::getCollectionInfo');
     

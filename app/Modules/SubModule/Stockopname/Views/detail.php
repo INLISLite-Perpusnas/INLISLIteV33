@@ -316,6 +316,11 @@ $toRow         = min($offsetDetails + $perPage, $totalRows);
             </div>
             <div class="so-header-end">
                 <span class="so-count so-count--danger"><?= number_format((int) $totalNotInStockopname) ?> koleksi</span>
+                <?php if (!empty($collectionsNotInStockopname)): ?>
+                    <button type="button" class="btn btn-sm btn-outline-danger so-no-print" id="btnKarantinaTerpilih" disabled>
+                        <i class="fas fa-archive" aria-hidden="true"></i><span>Pindahkan ke Karantina (<span id="jumlahTerpilih">0</span>)</span>
+                    </button>
+                <?php endif; ?>
             </div>
         </div>
         <div class="card-body p-0">
@@ -323,6 +328,7 @@ $toRow         = min($offsetDetails + $perPage, $totalRows);
                 <table class="table table-hover mb-0" id="notInTable">
                     <thead>
                         <tr>
+                            <th class="so-no-print so-check-col"><input type="checkbox" class="form-check-input" id="checkAllNotIn" aria-label="Pilih semua koleksi di halaman ini"></th>
                             <th>No</th>
                             <th>Barcode</th>
                             <th>Judul</th>
@@ -339,6 +345,7 @@ $toRow         = min($offsetDetails + $perPage, $totalRows);
                             $no = ($offsetNotIn ?? 0) + 1;
                             foreach ($collectionsNotInStockopname as $collection): ?>
                                 <tr>
+                                    <td class="so-no-print so-check-col"><input type="checkbox" class="form-check-input check-not-in" value="<?= (int) $collection['id'] ?>" aria-label="Pilih <?= esc($collection['NomorBarcode'], 'attr') ?>"></td>
                                     <td><?= $no++ ?></td>
                                     <td>
                                         <span class="so-cell-main"><?= esc($collection['NomorBarcode']) ?></span>
@@ -386,16 +393,24 @@ $toRow         = min($offsetDetails + $perPage, $totalRows);
                                         </select>
                                     </td>
                                     <td class="so-no-print">
+                                        <div class="so-row-actions">
                                         <button type="button" class="btn btn-sm btn-outline-primary"
                                                 onclick="quickAdd(<?= esc(json_encode((string) $collection['NomorBarcode']), 'attr') ?>)">
                                             <i class="fas fa-plus" aria-hidden="true"></i> Scan
                                         </button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger btn-karantina"
+                                                data-collection-id="<?= (int) $collection['id'] ?>"
+                                                data-barcode="<?= esc($collection['NomorBarcode'], 'attr') ?>"
+                                                title="Pindahkan ke karantina eksemplar">
+                                            <i class="fas fa-archive" aria-hidden="true"></i> Karantina
+                                        </button>
+                                        </div>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
                         <?php else: ?>
                             <tr>
-                                <td colspan="8" class="so-empty so-empty--success">
+                                <td colspan="9" class="so-empty so-empty--success">
                                     <i class="fas fa-check-circle" aria-hidden="true"></i>
                                     <strong>Semua koleksi sudah di-stock opname</strong>
                                 </td>
@@ -473,6 +488,59 @@ $toRow         = min($offsetDetails + $perPage, $totalRows);
         // Pagination sekarang murni ditangani server-side oleh pager bawaan CI4
         // (lihat $detailsPager di controller & view), supaya kuat untuk data
         // puluhan ribu baris tanpa menumpuk semuanya di DOM sekaligus.
+
+        // Pindahkan koleksi yang belum di-stock opname ke karantina eksemplar
+        function refreshTerpilih() {
+            const n = $('.check-not-in:checked').length;
+            $('#jumlahTerpilih').text(n);
+            $('#btnKarantinaTerpilih').prop('disabled', n === 0);
+            $('#checkAllNotIn').prop('checked', n > 0 && n === $('.check-not-in').length);
+        }
+        $('#checkAllNotIn').on('change', function() {
+            $('.check-not-in').prop('checked', this.checked);
+            refreshTerpilih();
+        });
+        $(document).on('change', '.check-not-in', refreshTerpilih);
+
+        function pindahKarantina(ids, label) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Pindahkan ke Karantina?',
+                html: label + '<br><br>Koleksi akan dipindahkan ke menu Karantina Eksemplar dan bisa dipulihkan dari sana. Koleksi yang sedang dipinjam dilewati.',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                confirmButtonText: 'Ya, pindahkan',
+                cancelButtonText: 'Batal'
+            }).then(function(result) {
+                if (!(result.isConfirmed || result.value)) return;
+                $.ajax({
+                    url: '<?= base_url('stockopname/update_karantina') ?>',
+                    method: 'POST',
+                    data: { collection_ids: ids },
+                    dataType: 'json'
+                }).done(function(res) {
+                    Swal.fire({
+                        icon: res.status === 'success' ? 'success' : (res.status === 'warning' ? 'warning' : 'error'),
+                        title: res.status === 'success' ? 'Berhasil' : 'Perhatian',
+                        html: res.message
+                    }).then(function() {
+                        if (res.moved > 0) location.reload();
+                    });
+                }).fail(function(xhr) {
+                    const msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Gagal memindahkan koleksi ke karantina.';
+                    Swal.fire({ icon: 'error', title: 'Gagal', text: msg });
+                });
+            });
+        }
+
+        $(document).on('click', '.btn-karantina', function() {
+            const barcode = $('<div>').text($(this).data('barcode')).html();
+            pindahKarantina([$(this).data('collection-id')], 'Koleksi <b>' + barcode + '</b>');
+        });
+        $('#btnKarantinaTerpilih').on('click', function() {
+            const ids = $('.check-not-in:checked').map(function() { return this.value; }).get();
+            if (ids.length) pindahKarantina(ids, '<b>' + ids.length + '</b> koleksi terpilih');
+        });
 
         // Inline select — update lokasi / status / aturan
         $(document).on('change', '.select-lokasi, .select-status, .select-rule', function() {

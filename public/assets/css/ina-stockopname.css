@@ -290,12 +290,12 @@
 
 /* Barcode tidak dipatah; kolom judul diberi ruang baca yang cukup */
 .so-page #detailTable td:nth-child(2) .so-cell-main,
-.so-page #notInTable td:nth-child(2) .so-cell-main {
+.so-page #notInTable td:nth-child(3) .so-cell-main {
     white-space: nowrap;
 }
 
 .so-page #detailTable td:nth-child(3),
-.so-page #notInTable td:nth-child(3) {
+.so-page #notInTable td:nth-child(4) {
     min-width: 220px;
 }
 
@@ -569,4 +569,47 @@
         flex-direction: column-reverse;
         align-items: stretch;
     }
+}
+
+/* Kolom centang di tabel koleksi belum di-stock opname */
+.so-page #notInTable .so-check-col {
+    width: 44px;
+    padding-right: 0;
+    vertical-align: top;
+}
+
+.so-page #notInTable thead .so-check-col {
+    vertical-align: middle;
+}
+
+.so-page #notInTable .so-check-col .form-check-input {
+    float: none;
+    position: static;
+    width: 18px;
+    height: 18px;
+    margin: 2px 0 0;
+    cursor: pointer;
+}
+
+.so-page #notInTable thead .so-check-col .form-check-input {
+    margin-top: 0;
+}
+
+/* Tombol aksi per baris: sejajar, tidak turun ke baris baru */
+.so-page .so-row-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.so-page .btn-outline-danger {
+    color: #b91c1c;
+    background: #fff;
+    border: 1px solid #dc2626;
+}
+
+.so-page .btn-outline-danger:hover:not(:disabled) {
+    color: #991b1b;
+    background: #fef2f2;
 }

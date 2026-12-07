@@ -123,7 +123,9 @@ class StockopnamedetailModel extends \Base\Models\DataModel
                 SELECT CollectionID 
                 FROM stockopnamedetail 
                 WHERE StockOpnameID = ' . intval($stockopnameId) . '
-            )', null, false);
+            )', null, false)
+            // Koleksi yang sudah dikarantina tidak termasuk koleksi yang perlu di-stock opname
+            ->groupStart()->where('c.IsQUARANTINE', 0)->orWhere('c.IsQUARANTINE IS NULL', null, false)->groupEnd();
 
         if (!empty($search)) {
             $builder->groupStart()
@@ -159,7 +161,9 @@ class StockopnamedetailModel extends \Base\Models\DataModel
                 SELECT CollectionID 
                 FROM stockopnamedetail 
                 WHERE StockOpnameID = ' . intval($stockopnameId) . '
-            )', null, false);
+            )', null, false)
+            // Koleksi yang sudah dikarantina tidak termasuk koleksi yang perlu di-stock opname
+            ->groupStart()->where('c.IsQUARANTINE', 0)->orWhere('c.IsQUARANTINE IS NULL', null, false)->groupEnd();
 
         if (!empty($search)) {
             $builder->groupStart()
