@@ -20,8 +20,10 @@ $routes->group('oai', ['namespace' => 'Oai\Controllers'], function ($subroutes) 
 });
 
 // Route alternatif tanpa group (jika diperlukan akses langsung)
-$routes->add('oai-pmh', 'Oai\Controllers\Oai::index');
+// Awalan "\" wajib: tanpa itu CI4 menambahkan namespace default
+// (App\Controllers\) sehingga route ini 404.
+$routes->add('oai-pmh', '\Oai\Controllers\Oai::index');
 
 // Route untuk backward compatibility
-$routes->add('oaipmh', 'Oai\Controllers\Oai::index');
-$routes->add('OAI-PMH', 'Oai\Controllers\Oai::index');
+$routes->add('oaipmh', '\Oai\Controllers\Oai::index');
+$routes->add('OAI-PMH', '\Oai\Controllers\Oai::index');

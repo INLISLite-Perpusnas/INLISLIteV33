@@ -132,6 +132,15 @@ class Oai extends \Base\Controllers\BaseController
         $xml .= '<metadataNamespace>http://www.loc.gov/MARC21/slim</metadataNamespace>';
         $xml .= '</metadataFormat>';
         
+        // Alias MARC yang dipakai sebagian harvester (mis. RecordManager/IOS)
+        foreach (['marc', 'oai_marc'] as $alias) {
+            $xml .= '<metadataFormat>';
+            $xml .= '<metadataPrefix>' . $alias . '</metadataPrefix>';
+            $xml .= '<schema>http://www.loc.gov/standards/marcxml/schema/MARC21slim.xsd</schema>';
+            $xml .= '<metadataNamespace>http://www.loc.gov/MARC21/slim</metadataNamespace>';
+            $xml .= '</metadataFormat>';
+        }
+
         $xml .= '</ListMetadataFormats>';
         
         $xml .= $this->generateXMLFooter();
@@ -181,11 +190,19 @@ class Oai extends \Base\Controllers\BaseController
      */
     private function listIdentifiers($metadataPrefix, $from = null, $until = null, $set = null, $resumptionToken = null)
     {
+        // Sesuai OAI-PMH 2.0: request lanjutan hanya membawa resumptionToken,
+        // jadi metadataPrefix diambil dari token bila tidak dikirim.
+        if (!$metadataPrefix && $resumptionToken) {
+            $tokenData = json_decode(base64_decode($resumptionToken), true);
+            $metadataPrefix = $tokenData['metadataPrefix'] ?? null;
+        }
+
         if (!$metadataPrefix) {
             return $this->generateError('badArgument', 'Missing required argument metadataPrefix');
         }
-        
-        if (!in_array($metadataPrefix, ['oai_dc', 'marc21', 'marcxml'], true)) {
+
+        $metadataPrefix = $this->normalizePrefix($metadataPrefix);
+        if (!$metadataPrefix) {
             return $this->generateError('cannotDisseminateFormat', 'The metadata format is not supported');
         }
         
@@ -234,11 +251,19 @@ class Oai extends \Base\Controllers\BaseController
      */
     private function listRecords($metadataPrefix, $from = null, $until = null, $set = null, $resumptionToken = null)
     {
+        // Sesuai OAI-PMH 2.0: request lanjutan hanya membawa resumptionToken,
+        // jadi metadataPrefix diambil dari token bila tidak dikirim.
+        if (!$metadataPrefix && $resumptionToken) {
+            $tokenData = json_decode(base64_decode($resumptionToken), true);
+            $metadataPrefix = $tokenData['metadataPrefix'] ?? null;
+        }
+
         if (!$metadataPrefix) {
             return $this->generateError('badArgument', 'Missing required argument metadataPrefix');
         }
-        
-        if (!in_array($metadataPrefix, ['oai_dc', 'marc21', 'marcxml'], true)) {
+
+        $metadataPrefix = $this->normalizePrefix($metadataPrefix);
+        if (!$metadataPrefix) {
             return $this->generateError('cannotDisseminateFormat', 'The metadata format is not supported');
         }
         
@@ -268,7 +293,7 @@ class Oai extends \Base\Controllers\BaseController
             
             if ($metadataPrefix === 'oai_dc') {
                 $xml .= $this->generateDublinCore($catalog);
-            } elseif (in_array($metadataPrefix, ['marc21', 'marcxml'], true)) {
+            } elseif ($metadataPrefix === 'marc21') {
                 $xml .= $this->generateMARC21($catalog);
             }
             
@@ -305,7 +330,8 @@ class Oai extends \Base\Controllers\BaseController
             return $this->generateError('badArgument', 'Missing required arguments');
         }
         
-        if (!in_array($metadataPrefix, ['oai_dc', 'marc21', 'marcxml'], true)) {
+        $metadataPrefix = $this->normalizePrefix($metadataPrefix);
+        if (!$metadataPrefix) {
             return $this->generateError('cannotDisseminateFormat', 'The metadata format is not supported');
         }
         
@@ -347,7 +373,7 @@ class Oai extends \Base\Controllers\BaseController
         
         if ($metadataPrefix === 'oai_dc') {
             $xml .= $this->generateDublinCore($catalog);
-        } elseif (in_array($metadataPrefix, ['marc21', 'marcxml'], true)) {
+        } elseif ($metadataPrefix === 'marc21') {
             $xml .= $this->generateMARC21($catalog);
         }
         
@@ -626,6 +652,23 @@ class Oai extends \Base\Controllers\BaseController
         return $this->response->setBody($xml);
     }
     
+    /**
+     * Samakan variasi metadataPrefix ke format internal.
+     * Mengembalikan 'oai_dc' / 'marc21', atau null jika tidak didukung.
+     * Semua alias MARC menghasilkan output MARCXML yang sama.
+     */
+    private function normalizePrefix($prefix)
+    {
+        $prefix = strtolower(trim((string) $prefix));
+        if ($prefix === 'oai_dc' || $prefix === 'dc') {
+            return 'oai_dc';
+        }
+        if (in_array($prefix, ['marc21', 'marcxml', 'marc', 'oai_marc', 'marc21slim', 'usmarc'], true)) {
+            return 'marc21';
+        }
+        return null;
+    }
+
     /**
      * Validate identifier format
      */
