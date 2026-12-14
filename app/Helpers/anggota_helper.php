@@ -25,7 +25,9 @@ if (!function_exists('get_MemberNo')) {
         $kode = $baseModel
             ->select('RIGHT(MemberNo,4) as MemberNo', false)
             ->orderBy('MemberNo', 'DESC')
-            ->limit(1)->get()->getRowArray();
+            ->limit(1)
+            ->get()
+            ->getRowArray();
 
         if (empty($kode['MemberNo'])) {
             $no = 1;
@@ -33,11 +35,10 @@ if (!function_exists('get_MemberNo')) {
             $no = intval($kode['MemberNo']) + 1;
         }
         $tgl = date('Ymd');
-        $batas = str_pad($no, 4, "0", STR_PAD_LEFT);
+        $batas = str_pad($no, 4, '0', STR_PAD_LEFT);
         $MemberNo = $tgl . $batas;
         return $MemberNo;
     }
-
 }
 
 if (!function_exists('get_member_no')) {
@@ -57,7 +58,7 @@ if (!function_exists('get_member_no')) {
         }
 
         $today = date('Ymd');
-        $increment = str_pad($no, 4, "0", STR_PAD_LEFT);
+        $increment = str_pad($no, 4, '0', STR_PAD_LEFT);
         $member_no = $today . $increment;
 
         return $member_no;
@@ -103,14 +104,14 @@ if (!function_exists('get_peminjaman')) {
         $model = new \Peminjaman\Models\CollectionLoanItemModel();
 
         $query = $model
-            ->select("
+            ->select('
                 collectionloanitems.*,
                 collections.NomorBarcode AS barcode_no,
                 collections.ISDRM AS is_digital,
                 collections.Catalog_id AS catalog_id,
                 catalogs.Title AS title,
                 catalogs.Publisher AS publisher
-            ")
+            ')
             ->join('collections', 'collections.ID = collectionloanitems.Collection_id', 'left')
             ->join('catalogs', 'catalogs.ID = collections.Catalog_id', 'left');
 
@@ -119,10 +120,18 @@ if (!function_exists('get_peminjaman')) {
         }
 
         $data = $query->findAll();
+
+        foreach ($data as &$row) {
+            $status = status_jatuh_tempo($row->DueDate);
+
+            $row->LateDays = $status['text'];
+        }
+
+        unset($row);
+
         return $data;
     }
 }
-
 
 if (!function_exists('get_pelanggaran')) {
     function get_pelanggaran($member_id = null, $DBGroup = 'data')
@@ -130,7 +139,7 @@ if (!function_exists('get_pelanggaran')) {
         $model = new \Anggota\Models\PelanggaranModel();
 
         $query = $model
-            ->select("
+            ->select('
                 pelanggaran.*,
                 collections.NomorBarcode AS barcode_no,
                 catalogs.Title AS title,
@@ -139,7 +148,7 @@ if (!function_exists('get_pelanggaran')) {
                 collectionloanitems.DueDate AS due_date,
                 jenis_pelanggaran.JenisPelanggaran AS jenis_pelanggaran,
                 jenis_denda.Name as jenis_denda
-            ")
+            ')
             ->join('collectionloanitems', 'collectionloanitems.ID = pelanggaran.CollectionLoanItem_id', 'left')
             ->join('collections', 'collections.ID = pelanggaran.Collection_id', 'left')
             ->join('catalogs', 'catalogs.ID = collections.Catalog_id', 'left')
@@ -154,24 +163,23 @@ if (!function_exists('get_pelanggaran')) {
     }
 }
 
-
 if (!function_exists('tgl_indonesia')) {
     function tgl_indonesia($tgl)
     {
         $tanggal = substr($tgl, 8, 2);
         $nama_bulan = array(
-            "Januari",
-            "Februari",
-            "Maret",
-            "April",
-            "Mei",
-            "Juni",
-            "Juli",
-            "Agustus",
-            "September",
-            "Oktober",
-            "November",
-            "Desember"
+            'Januari',
+            'Februari',
+            'Maret',
+            'April',
+            'Mei',
+            'Juni',
+            'Juli',
+            'Agustus',
+            'September',
+            'Oktober',
+            'November',
+            'Desember'
         );
         $bulan = $nama_bulan[substr($tgl, 5, 2) - 1];
         $tahun = substr($tgl, 0, 4);
@@ -183,7 +191,7 @@ if (!function_exists('date_indo')) {
     function date_indo($tgl)
     {
         $ubah = gmdate($tgl, time() + 60 * 60 * 8);
-        $pecah = explode("-", $ubah);
+        $pecah = explode('-', $ubah);
         $tanggal = $pecah[2];
         $bulan = bulan($pecah[1]);
         $tahun = $pecah[0];
@@ -196,45 +204,44 @@ if (!function_exists('bulan')) {
     {
         switch ($bln) {
             case 1:
-                return "Januari";
+                return 'Januari';
                 break;
             case 2:
-                return "Februari";
+                return 'Februari';
                 break;
             case 3:
-                return "Maret";
+                return 'Maret';
                 break;
             case 4:
-                return "April";
+                return 'April';
                 break;
             case 5:
-                return "Mei";
+                return 'Mei';
                 break;
             case 6:
-                return "Juni";
+                return 'Juni';
                 break;
             case 7:
-                return "Juli";
+                return 'Juli';
                 break;
             case 8:
-                return "Agustus";
+                return 'Agustus';
                 break;
             case 9:
-                return "September";
+                return 'September';
                 break;
             case 10:
-                return "Oktober";
+                return 'Oktober';
                 break;
             case 11:
-                return "November";
+                return 'November';
                 break;
             case 12:
-                return "Desember";
+                return 'Desember';
                 break;
         }
     }
 }
-
 
 // Tambahkan function helper untuk generate member number
 if (!function_exists('generateMemberNumber')) {
@@ -243,7 +250,8 @@ if (!function_exists('generateMemberNumber')) {
         $db = db_connect();
 
         // Ambil setting dari tabel settingparameters
-        $setting = $db->table('settingparameters')
+        $setting = $db
+            ->table('settingparameters')
             ->where('Name', 'TipePenomoranAnggota')
             ->get()
             ->getRow();
@@ -253,20 +261,20 @@ if (!function_exists('generateMemberNumber')) {
             return $identityNo ?? date('YmdHis');
         }
 
-        $tipeNomor = $setting->Value ?? '4'; // Default NIK jika Value kosong
+        $tipeNomor = $setting->Value ?? '4';  // Default NIK jika Value kosong
         $memberNo = '';
 
         switch ($tipeNomor) {
-            case '1': // YYMMDD99999
+            case '1':  // YYMMDD99999
                 $memberNo = generateFormat1();
                 break;
-            case '2': // YYYYMM99
+            case '2':  // YYYYMM99
                 $memberNo = generateFormat2();
                 break;
-            case '3': // 99999L2015
+            case '3':  // 99999L2015
                 $memberNo = generateFormat3();
                 break;
-            case '4': // NIK
+            case '4':  // NIK
             default:
                 $memberNo = $identityNo ?? generateAutoNumber();
                 break;
@@ -281,13 +289,14 @@ if (!function_exists('generateFormat1')) {
     {
         // Format: YYMMDD99999
         $db = db_connect();
-        $today = date('ymd'); // YY-MM-DD format
+        $today = date('ymd');  // YY-MM-DD format
 
         // Cari nomor terakhir dengan prefix hari ini
-        $lastMember = $db->table('members')
+        $lastMember = $db
+            ->table('members')
             ->select('MemberNo')
             ->like('MemberNo', $today, 'after')
-            ->where('LENGTH(MemberNo)', 11) // YYMMDD99999 = 11 karakter
+            ->where('LENGTH(MemberNo)', 11)  // YYMMDD99999 = 11 karakter
             ->orderBy('MemberNo', 'DESC')
             ->limit(1)
             ->get()
@@ -310,13 +319,14 @@ if (!function_exists('generateFormat2')) {
     {
         // Format: YYYYMM99
         $db = db_connect();
-        $yearMonth = date('Ym'); // YYYY-MM format
+        $yearMonth = date('Ym');  // YYYY-MM format
 
         // Cari nomor terakhir dengan prefix bulan ini
-        $lastMember = $db->table('members')
+        $lastMember = $db
+            ->table('members')
             ->select('MemberNo')
             ->like('MemberNo', $yearMonth, 'after')
-            ->where('LENGTH(MemberNo)', 8) // YYYYMM99 = 8 karakter
+            ->where('LENGTH(MemberNo)', 8)  // YYYYMM99 = 8 karakter
             ->orderBy('MemberNo', 'DESC')
             ->limit(1)
             ->get()
@@ -339,14 +349,15 @@ if (!function_exists('generateFormat3')) {
     {
         // Format: 99999L2015
         $db = db_connect();
-        $year = date('Y'); // Current year
+        $year = date('Y');  // Current year
         $suffix = 'L' . $year;
 
         // Cari nomor terakhir dengan suffix tahun ini
-        $lastMember = $db->table('members')
+        $lastMember = $db
+            ->table('members')
             ->select('MemberNo')
             ->like('MemberNo', $suffix, 'before')
-            ->where('LENGTH(MemberNo)', 10) // 99999L2015 = 10 karakter
+            ->where('LENGTH(MemberNo)', 10)  // 99999L2015 = 10 karakter
             ->orderBy('MemberNo', 'DESC')
             ->limit(1)
             ->get()
@@ -369,10 +380,11 @@ if (!function_exists('generateAutoNumber')) {
     {
         // Auto increment number
         $db = db_connect();
-        $lastMember = $db->table('members')
+        $lastMember = $db
+            ->table('members')
             ->select('MemberNo')
             // PERBAIKAN: Gabungkan kondisi REGEXP menjadi satu string
-            ->where("MemberNo REGEXP '^[0-9]+$'")
+            ->where("MemberNo REGEXP '^[0-9]+\$'")
             ->orderBy('CAST(MemberNo AS UNSIGNED)', 'DESC')
             ->limit(1)
             ->get()
@@ -386,8 +398,6 @@ if (!function_exists('generateAutoNumber')) {
     }
 }
 
-
-
 if (!function_exists('is_form_field_active')) {
     /**
      * Memeriksa apakah sebuah field pada form pendaftaran anggota aktif
@@ -400,12 +410,14 @@ if (!function_exists('is_form_field_active')) {
     function is_form_field_active(string $field_id, int $jenis_perpustakaan_id): bool
     {
         $db = db_connect();
-        $field_setting = $db->table('members_form as a')
+        $field_setting = $db
+            ->table('members_form as a')
             ->select('a.active')
             ->join('member_fields as b', 'b.id = a.Member_Field_id')
             ->where('a.Jenis_Perpustakaan_id', $jenis_perpustakaan_id)
             ->where('a.Member_Field_id', $field_id)
-            ->get()->getRow();
+            ->get()
+            ->getRow();
 
         // Kembalikan true jika data ditemukan DAN statusnya aktif (1)
         if ($field_setting && $field_setting->active == 1) {
@@ -415,6 +427,5 @@ if (!function_exists('is_form_field_active')) {
         return false;
     }
 }
-
 
 ?>
