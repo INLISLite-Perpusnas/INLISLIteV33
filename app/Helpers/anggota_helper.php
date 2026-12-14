@@ -122,9 +122,17 @@ if (!function_exists('get_peminjaman')) {
         $data = $query->findAll();
 
         foreach ($data as &$row) {
-            $status = status_jatuh_tempo($row->DueDate);
+            if ($row->LoanStatus === 'Return') {
+                // Sudah dikembalikan: gunakan tanggal pengembalian aktual
+                $late = hari_terlambat($row->DueDate, $row->ActualReturn);
 
-            $row->LateDays = $status['text'];
+                $row->LateDays = '+' . $late;
+            } else {
+                // Masih dipinjam: gunakan tanggal hari ini
+                $status = status_jatuh_tempo($row->DueDate);
+
+                $row->LateDays = $status['text'];
+            }
         }
 
         unset($row);
