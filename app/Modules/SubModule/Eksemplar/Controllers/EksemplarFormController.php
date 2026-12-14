@@ -84,9 +84,14 @@ class EksemplarFormController extends \Base\Controllers\BaseController
 
                         try {
                             for ($i = 1; $i <= $total; $i++) {
+                                $manualBarcode = '';
+                                $manualRfid    = '';
                                 if ($NomorInduk == "Manual") {
                                     $idx     = $i - 1;
                                     $noInduk = isset($post['NoInduk' . $idx]) ? $post['NoInduk' . $idx] : '';
+                                    // Barcode/RFID manual; kosong = ikut logika otomatis di bawah
+                                    $manualBarcode = trim((string) ($post['NomorBarcode' . $idx] ?? ''));
+                                    $manualRfid    = trim((string) ($post['RFID' . $idx] ?? ''));
                                 } else {
                                     $collectionData = [
                                         'worksheet_id' => $worksheet_id,
@@ -137,8 +142,10 @@ class EksemplarFormController extends \Base\Controllers\BaseController
 
                                 $itemId = $this->db->insertID();
                                 $itemNumber = str_pad((string) $itemId, 11, '0', STR_PAD_LEFT);
-                                $nomorBarcode = ($barcodeSource === 'Item ID') ? $itemNumber : $noInduk;
-                                $rfid = ($rfidSource === 'Item ID') ? $itemNumber : $noInduk;
+                                $nomorBarcode = $manualBarcode !== '' ? $manualBarcode
+                                    : (($barcodeSource === 'Item ID') ? $itemNumber : $noInduk);
+                                $rfid = $manualRfid !== '' ? $manualRfid
+                                    : (($rfidSource === 'Item ID') ? $itemNumber : $noInduk);
 
                                 if (!$this->db->table('collections')->where('ID', $itemId)->update([
                                     'NomorBarcode' => $nomorBarcode,
@@ -265,8 +272,11 @@ class EksemplarFormController extends \Base\Controllers\BaseController
 
                 $noInduk = isset($post['NoInduk0']) ? $post['NoInduk0'] : (isset($post['NoInduk']) ? $post['NoInduk'] : $eksemplar->NoInduk);
                 $itemId = str_pad((string) $eksemplar->ID, 11, '0', STR_PAD_LEFT);
-                $nomorBarcode = $this->data['barcodeUsesItemId'] ? $itemId : $noInduk;
-                $rfid = $this->data['rfidUsesItemId'] ? $itemId : $noInduk;
+                // Barcode/RFID boleh diisi manual; kosong = dibuat ulang dari Item ID / No. Induk
+                $manualBarcode = trim((string) ($post['NomorBarcode0'] ?? ''));
+                $manualRfid    = trim((string) ($post['RFID0'] ?? ''));
+                $nomorBarcode = $manualBarcode !== '' ? $manualBarcode : ($this->data['barcodeUsesItemId'] ? $itemId : $noInduk);
+                $rfid = $manualRfid !== '' ? $manualRfid : ($this->data['rfidUsesItemId'] ? $itemId : $noInduk);
 
                 $update = [
                     'Location_Library_id' => $post['Location_Library_id'],
@@ -290,16 +300,43 @@ class EksemplarFormController extends \Base\Controllers\BaseController
                 if (!empty($post['Price']))            $update['Price']             = $post['Price'];
                 if (!empty($post['PriceType']))        $update['PriceType']         = $post['PriceType'];
 
-                // Khusus terbitan berkala (Worksheet_id == 4)
-                if (!empty($post['EDISISERIAL']))                 $update['EDISISERIAL']                 = $post['EDISISERIAL'];
-                if (!empty($post['TANGGAL_TERBIT_EDISI_SERIAL'])) $update['TANGGAL_TERBIT_EDISI_SERIAL'] = $post['TANGGAL_TERBIT_EDISI_SERIAL'];
+                // Ganti katalog: Catalog_id dipilih lewat modal katalog
+                $newCatalogId   = (int) ($post['Catalog_id'] ?? 0);
+                $catalogChanged = $newCatalogId > 0 && $newCatalogId !== (int) $eksemplar->Catalog_id;
+                if ($catalogChanged) {
+                    $katalogBaru = $this->db->table('catalogs')->select('ID, IsQUARANTINE')
+                        ->where('ID', $newCatalogId)->get()->getRow();
+                    if (!$katalogBaru || (int) $katalogBaru->IsQUARANTINE === 1) {
+                        $this->session->setFlashdata('swal_icon', 'error');
+                        $this->session->setFlashdata('swal_title', 'Gagal Ganti Katalog');
+                        $this->session->setFlashdata('swal_text', !$katalogBaru
+                            ? 'Katalog tujuan tidak ditemukan.'
+                            : 'Katalog tujuan sedang dikarantina.');
+                        return redirect()->back()->withInput();
+                    }
+                    $update['Catalog_id'] = $newCatalogId;
+                    // Edisi serial milik katalog lama, jadi dikosongkan
+                    $update['EDISISERIAL'] = null;
+                    $update['TANGGAL_TERBIT_EDISI_SERIAL'] = null;
+                } else {
+                    // Khusus terbitan berkala (Worksheet_id == 4)
+                    if (!empty($post['EDISISERIAL']))                 $update['EDISISERIAL']                 = $post['EDISISERIAL'];
+                    if (!empty($post['TANGGAL_TERBIT_EDISI_SERIAL'])) $update['TANGGAL_TERBIT_EDISI_SERIAL'] = $post['TANGGAL_TERBIT_EDISI_SERIAL'];
+                }
 
                 try {
                     $this->eksemplarModel->update($id, $update);
 
                     $this->session->setFlashdata('swal_icon', 'success');
                     $this->session->setFlashdata('swal_title', 'Berhasil');
-                    $this->session->setFlashdata('swal_text', 'Eksemplar berhasil diubah');
+                    $this->session->setFlashdata('swal_text', $catalogChanged
+                        ? 'Eksemplar berhasil diubah dan dipindahkan ke katalog ID ' . $newCatalogId
+                        : 'Eksemplar berhasil diubah');
+
+                    // Kembali ke halaman katalog: arahkan ke katalog yang baru
+                    if ($catalogChanged && str_starts_with($redirect, 'katalog/edit/')) {
+                        $redirect = 'katalog/edit/' . $newCatalogId . '?slug=eksemplar';
+                    }
 
                     $IsRedirect = $this->request->getPost('IsRedirect');
                     if ($IsRedirect == 1) {

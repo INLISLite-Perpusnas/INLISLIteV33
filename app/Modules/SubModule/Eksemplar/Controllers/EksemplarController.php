@@ -211,15 +211,64 @@ class EksemplarController extends \Base\Controllers\BaseController
             return redirect()->back();
         }
 
-        $ids = array_filter(array_map('intval', $IDs));
+        $ids = array_values(array_unique(array_filter(array_map('intval', $IDs))));
 
         try {
             $db = db_connect();
-            $db->table('collections')->whereIn('ID', $ids)->delete();
 
-            $this->session->setFlashdata('swal_icon', 'success');
-            $this->session->setFlashdata('swal_title', 'Berhasil');
-            $this->session->setFlashdata('swal_text', 'Eksemplar berhasil dihapus permanen');
+            // Eksemplar yang masih dirujuk riwayat transaksi (FK ON DELETE RESTRICT/NO ACTION)
+            // tidak boleh dihapus agar riwayat & laporan tetap utuh; lewati dan laporkan.
+            $references = [
+                'collectionloanitems'   => ['Collection_id', 'riwayat peminjaman'],
+                'collectionloanextends' => ['Collection_id', 'riwayat perpanjangan'],
+                'bacaditempat'          => ['collection_id', 'riwayat baca di tempat'],
+                'stockopnamedetail'     => ['CollectionID', 'data stock opname'],
+                'pengiriman'            => ['Collection_ID', 'data pengiriman'],
+                'colloclib'             => ['Col_id', 'data lokasi koleksi'],
+            ];
+
+            $blocked = []; // ID => [alasan, ...]
+            foreach ($references as $table => [$column, $reason]) {
+                if (!$db->tableExists($table)) {
+                    continue;
+                }
+                $rows = $db->table($table)->distinct()->select($column . ' AS cid')
+                    ->whereIn($column, $ids)->get()->getResultArray();
+                foreach ($rows as $row) {
+                    $blocked[(int) $row['cid']][] = $reason;
+                }
+            }
+
+            $deletable = array_values(array_diff($ids, array_keys($blocked)));
+            if (!empty($deletable)) {
+                $db->table('collections')->whereIn('ID', $deletable)->delete();
+            }
+
+            if (empty($blocked)) {
+                $this->session->setFlashdata('swal_icon', 'success');
+                $this->session->setFlashdata('swal_title', 'Berhasil');
+                $this->session->setFlashdata('swal_text', count($deletable) . ' eksemplar berhasil dihapus permanen');
+            } else {
+                $barcodes = $db->table('collections')->select('ID, NomorBarcode')
+                    ->whereIn('ID', array_keys($blocked))->get()->getResultArray();
+
+                $items = '';
+                foreach (array_slice($barcodes, 0, 10) as $row) {
+                    $items .= '<li><b>' . esc($row['NomorBarcode']) . '</b>: '
+                        . esc(implode(', ', array_unique($blocked[(int) $row['ID']]))) . '</li>';
+                }
+                if (count($barcodes) > 10) {
+                    $items .= '<li>dan ' . (count($barcodes) - 10) . ' eksemplar lainnya</li>';
+                }
+
+                $this->session->setFlashdata('swal_icon', empty($deletable) ? 'error' : 'warning');
+                $this->session->setFlashdata('swal_title', empty($deletable) ? 'Tidak Dapat Dihapus' : 'Sebagian Dihapus');
+                $this->session->setFlashdata('swal_html',
+                    (empty($deletable) ? '' : count($deletable) . ' eksemplar berhasil dihapus permanen.<br><br>')
+                    . count($blocked) . ' eksemplar tidak dapat dihapus karena masih memiliki riwayat transaksi:'
+                    . '<ul style="text-align:left; margin-top:8px;">' . $items . '</ul>'
+                    . 'Eksemplar ini tetap berada di karantina.');
+            }
         } catch (\Exception $e) {
             $this->session->setFlashdata('swal_icon', 'error');
             $this->session->setFlashdata('swal_title', 'Terjadi Kesalahan');

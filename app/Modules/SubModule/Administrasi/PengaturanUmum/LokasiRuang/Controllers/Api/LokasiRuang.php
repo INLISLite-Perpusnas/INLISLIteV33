@@ -154,6 +154,10 @@ class LokasiRuang extends \Base\Controllers\BaseResourceController
 	{
 		$data = $this->lokasiruangModel->find($id);
 		if ($data) {
+			$usages = \App\Libraries\DeleteGuard::usages(\App\Libraries\DeleteGuard::LOKASI_RUANG, (int) $id);
+			if ($usages) {
+				return $this->fail(\App\Libraries\DeleteGuard::message('Lokasi Ruang', $usages), 409);
+			}
 			$this->lokasiruangModel->delete($id);
 			$response = [
 				'status'   => 200,

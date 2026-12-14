@@ -1,4 +1,5 @@
 <?php
+include_once __DIR__ . '/_callnumber.php';
 
 // require_once('tcpdf_include.php'); // Make sure to adjust the path to the TCPDF library
 $pdf = new TCPDF(PDF_PAGE_ORIENTATION, PDF_UNIT, PDF_PAGE_FORMAT, true, 'UTF-8', false);
@@ -41,7 +42,7 @@ foreach ($LabelData as $LabelData) {
                             </span>
                             *' . $LabelData['Barcode'] . '*
                         </td>
-                        <td style="height:90px; width:25%;border-bottom:solid 1px #CCC; border-right:solid 1px #CCC;text-align: center; vertical-align: middle;">' . implode('<br>', array_map('htmlspecialchars', preg_split('/[\s\/]+/', trim($LabelData['CallNumber'])))) . '</td>
+                        <td style="height:90px; width:25%;border-bottom:solid 1px #CCC; border-right:solid 1px #CCC;text-align: center; vertical-align: middle;">' . label_callnumber_html($LabelData['CallNumber'], 6, 12) . '</td>
                     </tr>
                 </table>
             </td>';

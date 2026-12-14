@@ -193,6 +193,21 @@ class Member extends \Base\Controllers\BaseResourceController
       ]);
     }
 
+    // Simpan nama wilayah (bukan kode), sama seperti form admin /anggota,
+    // agar form anggota/edit bisa memilih ulang wilayahnya berdasarkan nama.
+    $regionFields = ['Province', 'City', 'Kecamatan', 'Kelurahan', 'ProvinceNow', 'CityNow', 'KecamatanNow', 'KelurahanNow'];
+    $regionNames = array_column(
+      $dataDb->table('t_region')
+        ->select('code, name')
+        ->whereIn('code', array_unique(array_map(fn($f) => $form_data[$f], $regionFields)))
+        ->get()->getResultArray(),
+      'name',
+      'code'
+    );
+    foreach ($regionFields as $field) {
+      $form_data[$field] = $regionNames[$form_data[$field]] ?? $form_data[$field];
+    }
+
     unset($form_data['check_agree']);
     $email = $form_data['Email'];
     $username = $form_data['IdentityNo'];

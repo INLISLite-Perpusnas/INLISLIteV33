@@ -162,7 +162,8 @@ class EksemplarLabelController extends \Base\Controllers\BaseController
             $firstChar = strtoupper(substr((string) ($row->DeweyNo ?? ''), 0, 1));
 
             $entry = [
-                'Title'              => character_limiter($row->Title, 50),
+                // Akhiran "…" asli (bukan entitas &#8230; bawaan CI) karena template meng-escape Title
+                'Title'              => character_limiter((string) $row->Title, 50, '…'),
                 'Barcode'            => $row->NomorBarcode,
                 'CallNumber'         => $row->CallNumber,
                 'NamaPerpustakaan'   => $namaPerpustakaan,

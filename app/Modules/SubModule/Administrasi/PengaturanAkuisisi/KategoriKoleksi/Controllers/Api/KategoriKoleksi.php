@@ -30,13 +30,13 @@ class KategoriKoleksi extends \Base\Controllers\BaseResourceController
 	}
 
 	public function datatable($slug = null)
-	{ 
+	{
 		$db = db_connect();
 		$builder = $db->table('collectioncategorys as a')
 			->select('a.ID, a.ID as action, a.Name as Nama, a.UpdateDate, a.active')
 			->select('0 as JumlahKoleksi');
 
-	    
+
 
 		$dataTable = DataTable::of($builder)
 			->addNumbering('no')
@@ -74,7 +74,7 @@ class KategoriKoleksi extends \Base\Controllers\BaseResourceController
 	}
 
 	public function index()
-	{ 
+	{
 		$data = $this->kategorikoleksiModel->findAll();
 		return $this->respond($data, 200);
 	}
@@ -90,8 +90,8 @@ class KategoriKoleksi extends \Base\Controllers\BaseResourceController
 	}
 
 	public function create()
-	{ 
-       
+	{
+
 		$save_data = array(
 			'Code' => $this->request->getPost('Code'),
 			'Name' => $this->request->getPost('Name'),
@@ -117,7 +117,7 @@ class KategoriKoleksi extends \Base\Controllers\BaseResourceController
 	public function edit($id = null)
 	{
 		$update_data = array(
-			'Name' => $this->request->getPost('Name'),
+			'Code' => $this->request->getPost('Code'),
 			'Name' => $this->request->getPost('Name'),
 			'Branch_id' => branch_id()
 		);
@@ -144,8 +144,8 @@ class KategoriKoleksi extends \Base\Controllers\BaseResourceController
 		if ($data) {
 			$this->kategorikoleksiModel->delete($id);
 			$response = [
-				'status'   => 200,
-				'error'    => null,
+				'status' => 200,
+				'error' => null,
 				'messages' => [
 					'success' => 'Kategori Koleksi berhasil dihapus'
 				]

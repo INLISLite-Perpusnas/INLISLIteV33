@@ -465,8 +465,8 @@ CALL tmp_modify_column('c_references', 'menu_id', 'mediumint unsigned', 'NULL', 
 -- Sinkronisasi RBAC dan settingparameters ke database lain
 -- Sumber : inlislite_v33_progo (2026-11-04)
 --
--- auth_groups (5 baris), auth_permissions (637 baris),
--- auth_groups_permissions (840 baris)
+-- auth_groups (5 baris), auth_permissions (638 baris),
+-- auth_groups_permissions (841 baris)
 -- c_menus category_id = 1 / menu backend (132 baris)
 --   -> DITIMPA: isi lama dihapus, diganti isi dari sumber (ID dipertahankan).
 --      Menu frontend dan referensi tidak disentuh.
@@ -1150,7 +1150,8 @@ INSERT INTO `auth_permissions` (`id`, `name`, `route`, `menu`, `description`, `c
 ('1179', 'master-kios-buku-tamu/access', 'master-kios-buku-tamu', 'Aktivasi Kios', 'Permission access menu Aktivasi Kios', NULL),
 ('1180', 'master-kios-buku-tamu/index', 'master-kios-buku-tamu', 'Aktivasi Kios', 'Permission index menu Aktivasi Kios', NULL),
 ('1181', 'master-kios-buku-tamu/create', 'master-kios-buku-tamu', 'Aktivasi Kios', 'Permission create menu Aktivasi Kios', NULL),
-('1182', 'master-kios-buku-tamu/delete', 'master-kios-buku-tamu', 'Aktivasi Kios', 'Permission delete menu Aktivasi Kios', NULL);
+('1182', 'master-kios-buku-tamu/delete', 'master-kios-buku-tamu', 'Aktivasi Kios', 'Permission delete menu Aktivasi Kios', NULL),
+('1191', 'sirkulasi-pelanggaran/update_field', 'sirkulasi-pelanggaran/update_field', 'Pelanggaran', 'Edit langsung jumlah pelanggaran dan jumlah suspend di daftar Pelanggaran', NULL);
 
 -- auth_groups_permissions
 INSERT INTO `auth_groups_permissions` (`group_id`, `permission_id`, `category`, `branch_id`) VALUES
@@ -1787,6 +1788,7 @@ INSERT INTO `auth_groups_permissions` (`group_id`, `permission_id`, `category`, 
 ('1', '1180', '0', '0'),
 ('1', '1181', '0', '0'),
 ('1', '1182', '0', '0'),
+('1', '1191', '0', '0'),
 ('8', '363', '0', '0'),
 ('8', '365', '0', '0'),
 ('8', '366', '0', '0'),

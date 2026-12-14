@@ -44,12 +44,11 @@ class LokasiPerpustakaan extends \Base\Controllers\BaseController
             return redirect()->to('master-lokasi-perpustakaan');
         }
 
-        $lokasiRuangModel = new \LokasiRuang\Models\LokasiRuangModel();
-        $childCount = $lokasiRuangModel->where('LocationLibrary_id', $id)->countAllResults();
-        if ($childCount > 0) {
+        $usages = \App\Libraries\DeleteGuard::usages(\App\Libraries\DeleteGuard::LOKASI_PERPUSTAKAAN, $id);
+        if ($usages) {
             $this->session->setFlashdata('swal_icon', 'warning');
             $this->session->setFlashdata('swal_title', 'Tidak Dapat Dihapus');
-            $this->session->setFlashdata('swal_text', 'Lokasi Perpustakaan tidak dapat dihapus karena masih memiliki ' . $childCount . ' Lokasi Ruang.');
+            $this->session->setFlashdata('swal_html', esc(\App\Libraries\DeleteGuard::message('Lokasi Perpustakaan', $usages)));
             return redirect()->to('master-lokasi-perpustakaan');
         }
 

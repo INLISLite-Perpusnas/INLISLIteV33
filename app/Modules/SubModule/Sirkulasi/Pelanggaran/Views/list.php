@@ -323,6 +323,72 @@ $slug = $request->getGet('slug') ?? '';
 		});
 	});
 
+	// ===== Edit langsung Jumlah Pelanggaran (denda) & Jumlah Suspend =====
+	// Klik sel -> input angka; Enter / klik di luar = simpan, Esc = batal
+	$(document).on('click', '#tbl_data .inline-edit:not(.editing)', function() {
+		var $cell = $(this);
+		var field = $cell.data('field');
+		var isSuspend = field === 'JumlahSuspend';
+		var original = String($cell.data('value'));
+		var $display = $cell.children().detach();
+
+		var $input = $('<input type="number" min="0" class="form-control form-control-sm text-right">')
+			.attr('step', isSuspend ? '1' : 'any')
+			.css({ width: isSuspend ? '90px' : '130px', display: 'inline-block' })
+			.val(original);
+		$cell.addClass('editing').append($input);
+		$input.trigger('focus').trigger('select');
+
+		var done = false;
+
+		function restore() {
+			$input.remove();
+			$cell.removeClass('editing').append($display);
+		}
+
+		function save() {
+			if (done) return;
+			done = true;
+			var value = $.trim($input.val());
+			if (value === original) {
+				restore();
+				return;
+			}
+			$input.prop('disabled', true);
+			$.post('<?= site_url('api/sirkulasi-pelanggaran/update_field') ?>/' + $cell.data('id'), {
+					field: field,
+					value: value
+				})
+				.done(function(res) {
+					if (res.error === false) {
+						$cell.data('value', String(res.value));
+						$display.filter('.inline-display').text(res.display);
+						restore();
+						Swal.fire({ icon: 'success', title: 'Berhasil', text: res.message, showConfirmButton: false, timer: 1500 });
+					} else {
+						restore();
+						Swal.fire({ icon: 'error', title: 'Gagal', text: res.message });
+					}
+				})
+				.fail(function() {
+					restore();
+					Swal.fire({ icon: 'error', title: 'Oups', text: 'Maaf, terjadi kesalahan. Coba beberapa saat lagi atau hubungi Admin' });
+				});
+		}
+
+		$input.on('keydown', function(e) {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				save();
+			} else if (e.key === 'Escape') {
+				done = true;
+				restore();
+			}
+		}).on('blur', save).on('click', function(e) {
+			e.stopPropagation();
+		});
+	});
+
 	$('#tbl_data tbody').on('click', 'tr.group', function() {
 		var currentOrder = table.order()[0];
 		if (currentOrder[0] === groupColumn && currentOrder[1] === 'asc') {

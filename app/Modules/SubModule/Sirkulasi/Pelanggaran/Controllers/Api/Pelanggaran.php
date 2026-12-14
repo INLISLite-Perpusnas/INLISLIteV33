@@ -37,7 +37,7 @@ class Pelanggaran extends \Base\Controllers\BaseResourceController
 		$builder = $db->table('pelanggaran p')
 			->select('cli.ID, p.ID as action')
 			->select('cli.CollectionLoan_id, cli.LoanDate, cli.DueDate, cli.ActualReturn, cli.LateDays')
-			->select('p.CreateDate, p.JumlahDenda, p.JumlahSuspend, p.Paid')
+			->select('p.ID as PelanggaranID, p.CreateDate, p.JumlahDenda, p.JumlahSuspend, p.Paid')
 			->select('jp.JenisPelanggaran')
 			->select('jd.Name as JenisDenda')
 			->select('col.NomorBarcode')
@@ -112,13 +112,12 @@ class Pelanggaran extends \Base\Controllers\BaseResourceController
 				$html .=  '<b>' . $row->JenisDenda . '</b>';
 				return $html;
 			})
+			// Sel bisa diedit langsung di list (klik -> input, Enter/blur simpan, Esc batal)
 			->edit('JumlahDenda', function ($row) {
-				$html  = formatRupiah($row->JumlahDenda);
-				return $html;
+				return $this->inlineCell($row->PelanggaranID, 'JumlahDenda', $row->JumlahDenda, formatRupiah($row->JumlahDenda));
 			})
 			->edit('JumlahSuspend', function ($row) {
-				$html  =  formatRupiah($row->JumlahSuspend, '') . ' hari';
-				return $html;
+				return $this->inlineCell($row->PelanggaranID, 'JumlahSuspend', $row->JumlahSuspend, formatRupiah($row->JumlahSuspend, '') . ' hari');
 			})
 			->edit('CreateDate', function ($row) {
 				$html  =  '<badge class="badge badge-info badge-pill">' . ($row->CreateDate ? date('d/m/Y H:i', strtotime($row->CreateDate)) : '-') . '</badge>';
@@ -241,6 +240,61 @@ class Pelanggaran extends \Base\Controllers\BaseResourceController
 			];
 		}
 		return $this->simpleResponse($response);
+	}
+
+	/** Kolom yang boleh diedit langsung dari list: field => [label, satuan tampilan] */
+	private const INLINE_FIELDS = [
+		'JumlahDenda'   => 'Jumlah pelanggaran (denda)',
+		'JumlahSuspend' => 'Jumlah suspend',
+	];
+
+	private function inlineCell($id, string $field, $value, string $display): string
+	{
+		return '<span class="inline-edit" data-id="' . (int) $id . '" data-field="' . $field . '"'
+			. ' data-value="' . esc((string) (float) $value, 'attr') . '" title="Klik untuk mengubah" style="cursor:pointer;">'
+			. '<span class="inline-display">' . esc($display) . '</span>'
+			. ' <i class="fa fa-pencil-alt text-primary" style="opacity:.5; font-size:.85em;"></i></span>';
+	}
+
+	/**
+	 * Simpan satu kolom angka dari edit langsung di list.
+	 * POST: field (JumlahDenda|JumlahSuspend), value (angka >= 0; suspend bilangan bulat hari)
+	 */
+	public function updateField($id = null)
+	{
+		$field = (string) $this->request->getPost('field');
+		// Nilai dari <input type="number">: titik sebagai desimal; koma diterima sebagai desimal juga
+		$raw   = str_replace(',', '.', trim((string) $this->request->getPost('value')));
+
+		if (!isset(self::INLINE_FIELDS[$field])) {
+			return $this->simpleResponse(['error' => true, 'message' => 'Kolom tidak dapat diubah.']);
+		}
+		if ($raw === '' || !is_numeric($raw) || (float) $raw < 0) {
+			return $this->simpleResponse(['error' => true, 'message' => self::INLINE_FIELDS[$field] . ' harus berupa angka 0 atau lebih.']);
+		}
+		if ($field === 'JumlahSuspend' && floor((float) $raw) != (float) $raw) {
+			return $this->simpleResponse(['error' => true, 'message' => 'Jumlah suspend harus bilangan bulat (hari).']);
+		}
+
+		$data = $this->pelanggaranModel->find($id);
+		if (!$data) {
+			return $this->simpleResponse(['error' => true, 'message' => 'Data pelanggaran tidak ditemukan.']);
+		}
+
+		$value = $field === 'JumlahSuspend' ? (int) $raw : (float) $raw;
+		$this->pelanggaranModel->update($id, [
+			$field           => $value,
+			'UpdateBy'       => user_id(),
+			'UpdateDate'     => date('Y-m-d H:i:s'),
+			'UpdateTerminal' => $this->request->getIPAddress(),
+		]);
+
+		return $this->simpleResponse([
+			'error'   => false,
+			'message' => self::INLINE_FIELDS[$field] . ' berhasil diperbarui',
+			'value'   => $value,
+			'display' => $field === 'JumlahSuspend' ? formatRupiah($value, '') . ' hari' : formatRupiah($value),
+		]);
 	}
 
 	public function switch($id = null)

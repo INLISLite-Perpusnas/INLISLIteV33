@@ -60,17 +60,29 @@ $tanggal_pengadaan = date('Y-m-d', strtotime($eksemplar->TanggalPengadaan));
 						<div class="row">
 							<div class="col-lg-2 col-md-6">
 								<label for="CallNumber">No. Panggil</label>
-								<input type="text" class="form-control" name="CallNumber" id="CallNumber" placeholder="" value="<?= $catalog->CallNumber ?>" readonly />
+								<input type="text" class="form-control" name="CallNumber" id="CallNumber" placeholder="" value="<?= esc($catalog->CallNumber ?? '') ?>" readonly />
 							</div>
 							<div class="col-lg-2 col-md-6">
 								<label>ID Katalog</label>
-								<input type="text" class="form-control" id="Catalog_id2" placeholder="" value="<?= $catalog->ID ?>" readonly />
+								<input type="text" class="form-control" id="Catalog_id2" placeholder="" value="<?= esc($catalog->ID ?? '') ?>" readonly />
 							</div>
 							<div class="col-lg-8 col-md-12">
 								<label>Judul Katalog</label>
-								<input type="text" class="form-control" id="Title" placeholder="" value="<?= $catalog->Title ?>" readonly />
+								<div class="input-group">
+									<input type="text" class="form-control" id="Title" placeholder="" value="<?= esc($catalog->Title ?? '') ?>" readonly />
+									<button type="button" class="btn btn-warning" id="btnGantiKatalog"
+										data-bs-toggle="modal" data-bs-target="#modal_katalog" data-toggle="modal" data-target="#modal_katalog">
+										<i class="fa fa-exchange-alt"></i> Ganti Katalog
+									</button>
+								</div>
 							</div>
 						</div>
+					</div>
+					<div id="gantiKatalogInfo" class="alert alert-warning mb-0 mt-2" style="display:none;">
+						<i class="fa fa-info-circle"></i>
+						Eksemplar akan dipindahkan dari katalog ID <b><?= esc($catalog->ID ?? '') ?></b> ke katalog ID <b id="gantiKatalogBaru"></b> setelah klik <b>Simpan</b>.
+						<?php if ((int) ($catalog->Worksheet_id ?? 0) === 4) : ?>Edisi serial akan dikosongkan karena milik katalog lama.<?php endif; ?>
+						<a href="javascript:void(0);" id="batalGantiKatalog" class="ms-2">Batalkan</a>
 					</div>
 				</div>
 			</div>
@@ -102,11 +114,11 @@ $tanggal_pengadaan = date('Y-m-d', strtotime($eksemplar->TanggalPengadaan));
 						<label>Eksemplar</label>
 						<div class="input-group">
 							<div class="input-group-prepend"><span class="input-group-text">No. Induk: </span></div>
-							<input type="text" class="form-control" name="NoInduk0" id="NoInduk_0" placeholder="" value="<?= $eksemplar->NoInduk ?>" />
+							<input type="text" class="form-control" name="NoInduk0" id="NoInduk_0" placeholder="" value="<?= esc($eksemplar->NoInduk, 'attr') ?>" />
 							<div class="input-group-prepend"><span class="input-group-text">No. Barcode: </span></div>
-							<input type="text" class="form-control" name="NomorBarcode0" id="NomorBarcode_0" placeholder="" value="<?= $eksemplar->NomorBarcode ?>" />
+							<input type="text" class="form-control" name="NomorBarcode0" id="NomorBarcode_0" placeholder="" value="<?= esc($eksemplar->NomorBarcode, 'attr') ?>" />
 							<div class="input-group-prepend"><span class="input-group-text">No. RFID: </span></div>
-							<input type="text" class="form-control" name="RFID0" id="RFID_0" placeholder="" value="<?= $eksemplar->RFID ?>" />
+							<input type="text" class="form-control" name="RFID0" id="RFID_0" placeholder="" value="<?= esc($eksemplar->RFID, 'attr') ?>" />
 						</div>
 					</div>
 				</div>
@@ -506,11 +518,22 @@ $tanggal_pengadaan = date('Y-m-d', strtotime($eksemplar->TanggalPengadaan));
 		var itemId = <?= json_encode(str_pad((string) $eksemplar->ID, 11, '0', STR_PAD_LEFT)) ?>;
 		var barcodeUsesItemId = <?= $barcodeUsesItemId ? 'true' : 'false' ?>;
 		var rfidUsesItemId = <?= $rfidUsesItemId ? 'true' : 'false' ?>;
-		$('#NomorBarcode_0, #RFID_0').prop('readonly', true);
+		// No. Barcode / RFID boleh diubah manual; dikosongkan = dibuat ulang otomatis saat disimpan.
+		// Selama nilainya masih hasil otomatis, ikut berubah saat No. Induk diubah.
+		var autoOf = function(usesItemId, noInduk) { return usesItemId ? itemId : noInduk; };
+		$('#NomorBarcode_0').data('auto', autoOf(barcodeUsesItemId, $('#NoInduk_0').val()));
+		$('#RFID_0').data('auto', autoOf(rfidUsesItemId, $('#NoInduk_0').val()));
+		$('#NomorBarcode_0, #RFID_0').attr('placeholder', 'Kosongkan = otomatis');
 		$('#NoInduk_0').on('input', function() {
-			$('#NomorBarcode_0').val(barcodeUsesItemId ? itemId : this.value);
-			$('#RFID_0').val(rfidUsesItemId ? itemId : this.value);
-		}).trigger('input');
+			var noInduk = this.value;
+			[[$('#NomorBarcode_0'), barcodeUsesItemId], [$('#RFID_0'), rfidUsesItemId]].forEach(function(pair) {
+				var $field = pair[0];
+				if ($field.val() === '' || $field.val() === $field.data('auto')) {
+					var auto = autoOf(pair[1], noInduk);
+					$field.val(auto).data('auto', auto);
+				}
+			});
+		});
 		<?php endif; ?>
 
 		// Enable tombol edit partner jika ada pilihan
@@ -614,4 +637,33 @@ $tanggal_pengadaan = date('Y-m-d', strtotime($eksemplar->TanggalPengadaan));
 </script>
 
 <?= $this->include('Eksemplar\Views\modal_katalog'); ?>
+<script>
+	// Ganti katalog: modal_katalog mengisi #Catalog_id, #Catalog_id2, #CallNumber, #Title.
+	// Di sini hanya ditampilkan penanda perubahan dan opsi batal; perubahan disimpan saat klik Simpan.
+	(function() {
+		var original = {
+			id: $('#Catalog_id').val(),
+			callNumber: $('#CallNumber').val(),
+			title: $('#Title').val()
+		};
+
+		function refreshInfo() {
+			var changed = String($('#Catalog_id').val()) !== String(original.id);
+			$('#gantiKatalogBaru').text($('#Catalog_id').val());
+			$('#gantiKatalogInfo').toggle(changed);
+		}
+
+		$('body').on('click', '#tbl_katalog tbody tr .btnAddtoForm', function() {
+			setTimeout(refreshInfo, 0);
+		});
+
+		$('#batalGantiKatalog').on('click', function() {
+			$('#Catalog_id').val(original.id);
+			$('#Catalog_id2').val(original.id);
+			$('#CallNumber').val(original.callNumber);
+			$('#Title').val(original.title);
+			refreshInfo();
+		});
+	})();
+</script>
 <?= $this->endSection('script'); ?>
