@@ -45,11 +45,11 @@ $slug = $request->getGet('slug') ?? '';
                     <tr>
                         <th class="text-center" width="35">No</th>
                         <th class="text-center">Hari</th>
-                        <th class="text-center">Maximal Pinjam koleksi</th>
-                        <th class="text-center">Jumlah Denda</th>
+                        <th class="text-center">Maks Pinjam koleksi</th>
+                        <th class="text-center">Maks Lama Pinjam(Hari)</th>
+                        <th class="text-center">Satuan Tenor Denda</th>
                         <th class="text-center">Lama Skorsing</th>
-                        <th class="text-center">Maks.Lama Perpanjangan</th>
-                        <th class="text-center">Maks.Lama Perpanjangan</th>
+                        <th class="text-center">Maks.Lama Perpanjangan(Hari)</th>
                         <th class="text-center">Maks.Banyaknya Perpanjangan</th>
                         <th class="text-center" width="80">Status</th>
                         <th class="text-center" style="min-width: 200px;">Aksi</th>
