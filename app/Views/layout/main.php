@@ -2,7 +2,7 @@
 helper(['parameter']);
 $request = service('request');
 
-$container_header_class = get_parameter('container-header-class') . " " . get_parameter('container-sidebar-class') . " " . get_parameter('container-footer-class');
+$container_header_class = get_parameter('container-header-class') . ' ' . get_parameter('container-sidebar-class') . ' ' . get_parameter('container-footer-class');
 if (is_profiling()) {
     $container_header_class = 'fixed-header';
 }
@@ -11,7 +11,8 @@ if ($request->getVar('fullscreen') == 1) {
 }
 
 $db = db_connect();
-$settingRows = $db->table('settingparameters')
+$settingRows = $db
+    ->table('settingparameters')
     ->select('Name, Value')
     ->whereIn('Name', ['Logo', 'NamaPerpustakaan', 'NPPPerpustakaan'])
     ->get()
@@ -131,7 +132,6 @@ $page_title = ucfirst($segment2 ?: $segment1);
 
         .app-container {
             position: relative;
-            z-index: 1;
             min-height: 100vh;
             padding-left: var(--ina-sidebar-width);
             transition: padding-left .2s ease;
@@ -855,9 +855,9 @@ $page_title = ucfirst($segment2 ?: $segment1);
     <?php if ($isLightweightBackendPage && is_array($swal_permission)): ?>
     <script>
         Swal.fire({
-            icon: '<?= esc((string)($swal_permission['icon'] ?? 'error')) ?>',
-            title: '<?= esc((string)($swal_permission['title'] ?? 'Akses Ditolak')) ?>',
-            text: '<?= esc((string)($swal_permission['text'] ?? 'Maaf anda tidak memiliki hak akses')) ?>',
+            icon: '<?= esc((string) ($swal_permission['icon'] ?? 'error')) ?>',
+            title: '<?= esc((string) ($swal_permission['title'] ?? 'Akses Ditolak')) ?>',
+            text: '<?= esc((string) ($swal_permission['text'] ?? 'Maaf anda tidak memiliki hak akses')) ?>',
             confirmButtonColor: '#d33',
             timer: 4000,
             timerProgressBar: true,
