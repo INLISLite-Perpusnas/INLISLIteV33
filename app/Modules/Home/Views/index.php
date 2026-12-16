@@ -539,7 +539,7 @@ $layananMandiri = [
     ['show' => true, 'url' => base_url('buku-tamu'), 'icon' => 'fa-address-book', 'bg' => '#fae8ff', 'color' => '#c026d3', 'title' => 'Buku Tamu', 'desc' => 'Isi kunjungan'],
     ['show' => $usulanRow && strtoupper(trim((string) $usulanRow->Value)) === 'TRUE', 'url' => site_url('home/usulan-koleksi'), 'icon' => 'fa-book-open', 'bg' => '#ccfbf1', 'color' => '#0d9488', 'title' => 'Usulan Koleksi', 'desc' => 'Usulkan buku'],
     ['show' => true, 'url' => site_url('home/survey'), 'icon' => 'fa-list', 'bg' => '#ede9fe', 'color' => '#7c3aed', 'title' => 'Survei', 'desc' => 'Saran layanan'],
-    ['show' => true, 'url' => base_url('opac/statistics'), 'icon' => 'fa-chart-pie', 'bg' => '#dbeafe', 'color' => '#2563eb', 'title' => 'Statistik Katalog', 'desc' => 'Data koleksi'],
+    ['show' => true, 'url' => base_url('opac?search_by=Title&search=&Author=&Publisher=&Subject=&PublishYear=&Worksheet_id=2'), 'icon' => 'fa-desktop', 'bg' => '#dbeafe', 'color' => '#2563eb', 'title' => 'Koleksi Digital', 'desc' => 'Koleksi digital'],
 ];
 $layananMandiri = array_filter($layananMandiri, fn($item) => $item['show']);
 ?>
