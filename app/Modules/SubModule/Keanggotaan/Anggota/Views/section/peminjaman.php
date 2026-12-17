@@ -9,11 +9,13 @@
 			<th>Penerbitan</th>
 			<th>Tanggal Peminjaman</th>
 			<th>Jatuh Tempo</th>
+			<th>Hari Terlambat</th>
+			<th>Status Peminjaman</th>
 		</tr>
 	</thead>
 	<tbody>
 		<?php $no = 1; ?>
-		<?php foreach (get_peminjaman($anggota->ID) as $row) : ?>
+		<?php foreach (get_peminjaman($anggota->ID) as $row): ?>
 			<tr>
 				<td class="text-center" width="5">
 					<?= $no++; ?>
@@ -25,6 +27,10 @@
 				<td><?= _spec($row->publisher); ?></td>
 				<td width="100"><?= _spec($row->LoanDate); ?></td>
 				<td width="100"><?= _spec($row->DueDate); ?></td>
+				<td width="100"><?= _spec($row->LateDays); ?> Hari</td>
+				<td width="200">
+  	  				<?= $row->LoanStatus == 'Loan' ? 'Dipinjam' : ($row->LoanStatus == 'Return' ? 'Dikembalikan' : _spec($row->LoanStatus)); ?>
+				</td>
 			</tr>
 		<?php endforeach; ?>
 	</tbody>
