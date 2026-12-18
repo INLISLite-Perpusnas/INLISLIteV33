@@ -23,7 +23,7 @@ $slug = $request->getGet('slug') ?? '';
             <div class="page-title-actions">
                 <nav class="" aria-label="breadcrumb">
                     <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="<?= base_url('jenispelanggaran') ?>"><i class="fa fa-home"></i> Home</a></li>
+                        <li class="breadcrumb-item"><a href="<?= base_url('dashboard') ?>"><i class="fa fa-home"></i> Home</a></li>
                         <li class="breadcrumb-item">Administrasi</li>
                         <li class="breadcrumb-item">Pengaturan Umum</li>
                         <li class="breadcrumb-item" aria-current="page">Jenis Perpustakaan</li>
