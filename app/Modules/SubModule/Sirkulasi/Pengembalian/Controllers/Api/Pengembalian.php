@@ -371,7 +371,7 @@ class Pengembalian extends \Base\Controllers\BaseResourceController
 				'JumlahSuspend' => $jumlahSuspend,
 				'Member_id' => $this->request->getPost('member_id'),
 				'Collection_id' => $this->request->getPost('collection_id'),
-				'Paid' => 1, // Belum dibayar
+				'Paid' => 0, // Belum dibayar
 				'active' => 1,
 				'CreateBy' => session()->get('user_id'),
 				'CreateDate' => date('Y-m-d H:i:s'),
