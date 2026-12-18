@@ -46,13 +46,13 @@ $slug = $request->getGet('slug') ?? '';
 				</div>
 				<div class="card-body">
 					<div id="infoMessage"><?= $message ?? '' ?></div> <?= get_message('message') ?>
-					<form id="frm_create" method="post" action="<?= base_url('master-perpanjangan-keangotaan-mandiri') ?>" onsubmit="return validateForm()">
+					<form id="frm_create" method="post" action="<?= base_url('master-perpanjangan-keanggotaan-mandiri') ?>">
 						<div class="form-row">
 							<div class="col-md-12">
 								<div class="position-relative form-group">
 									<label for="alias">Pengaturan Setting Perpanjangan Keanggotaan Mandiri*</label>
 									<div>
-										<?php $parameter = get_setting_parameter('PerpanjanganKeanggotaanMandiri', is_profiling()); ?>
+										<?php $parameter = get_setting_parameter('PerpanjanganKenggotaanMandiri', is_profiling()); ?>
 										<div class="form-check">
 											<input class="form-check-input" type="radio" name="parameter" id="simple" value="1" <?= ($parameter == 1) ? 'checked' : '' ?>>
 											<label class="form-check-label" for="simple">
