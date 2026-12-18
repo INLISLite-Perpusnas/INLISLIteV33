@@ -381,6 +381,16 @@ class KatalogMarcController extends \Base\Controllers\BaseController
                 $catalogData = $parsed['catalog'];
                 $taglistData = $parsed['taglist'];
 
+                // ControlNumber dan BIBID wajib diisi (BIBID unik). Rekaman tanpa tag 001/035
+                // mendapat nomor baru, sama dengan katalog yang dibuat lewat form.
+                if (empty($catalogData['ControlNumber'])) {
+                    $catalogData['ControlNumber'] = get_control_number($this->db);
+                    array_unshift($taglistData, ['tag' => '001', 'ind1' => null, 'ind2' => null, 'value' => $catalogData['ControlNumber']]);
+                }
+                if (empty($catalogData['BIBID'])) {
+                    $catalogData['BIBID'] = get_bib_id($this->db);
+                }
+
                 $catalogData['Worksheet_id'] = 1;
                 $catalogData['Branch_id'] = user()->branch_id ?? 2522;
                 $catalogData['CreateBy'] = user_id();
