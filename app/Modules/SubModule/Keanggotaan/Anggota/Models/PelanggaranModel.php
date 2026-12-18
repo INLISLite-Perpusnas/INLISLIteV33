@@ -3,7 +3,7 @@
 namespace Anggota\Models;
 
 
-class pelanggaranModel extends \Base\Models\DataModel
+class PelanggaranModel extends \Base\Models\DataModel
 {
 	protected $DBGroup              = 'data';
     protected $table      			= 'pelanggaran';
