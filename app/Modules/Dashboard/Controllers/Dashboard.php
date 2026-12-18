@@ -118,15 +118,18 @@ public function kirimlaporan()
     ];
 
     // 3. Kirim ke Flask menggunakan CI4 HTTP Client
-    $flaskUrl = rtrim(env('FLASK_API_BASEURL'), '/') . '/api/dashboard/rekap'; // hindari double slash
-    $apiKey   = env('API_KEY');
+    // Diperiksa sebelum path ditempel: setelah ditempel $flaskUrl tidak pernah kosong.
+    $flaskBase = trim((string) env('FLASK_API_BASEURL'));
+    $apiKey    = env('API_KEY');
 
-    if (empty($flaskUrl) || empty($apiKey)) {
+    if ($flaskBase === '' || empty($apiKey)) {
         return $this->response->setJSON([
             'status'  => 'error',
             'message' => 'FLASK_API_BASEURL atau API_KEY belum diset di .env'
         ])->setStatusCode(500);
     }
+
+    $flaskUrl = rtrim($flaskBase, '/') . '/api/dashboard/rekap'; // hindari double slash
 
     $client = \Config\Services::curlrequest([
         'timeout'         => 10,
