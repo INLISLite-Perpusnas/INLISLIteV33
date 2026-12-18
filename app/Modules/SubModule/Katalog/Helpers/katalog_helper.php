@@ -416,9 +416,11 @@ if (!function_exists('get_catalog')) {
 }
 
 if (!function_exists('get_control_number')) {
-	function get_control_number()
+	function get_control_number($db = null)
 	{
-		$db = db_connect();
+		// Pemanggil yang menyimpan dalam transaksi mengirim koneksinya sendiri, agar baris
+		// yang belum di-commit ikut terhitung dan nomor tidak ganda.
+		$db = $db ?? db_connect();
 		//get last control number
 		if (!empty($id)) {
 			$query2 = $db->query('SELECT catalog_ruas.`Value` AS MaxControlNumber FROM catalog_ruas WHERE catalog_ruas.`CatalogId` = "' . $id . '" AND catalog_ruas.`Tag` ="001" ');
@@ -438,9 +440,11 @@ if (!function_exists('get_control_number')) {
 }
 
 if (!function_exists('get_bib_id')) {
-	function get_bib_id()
+	function get_bib_id($db = null)
 	{
-		$db = db_connect();
+		// Pemanggil yang menyimpan dalam transaksi mengirim koneksinya sendiri, agar baris
+		// yang belum di-commit ikut terhitung dan nomor tidak ganda.
+		$db = $db ?? db_connect();
 		if (!empty($id)) {
 			$query2 = $db->query('SELECT catalog_ruas.`Value` AS MaxBibId FROM catalog_ruas WHERE catalog_ruas.`CatalogId` = "' . $id . '" AND catalog_ruas.`Tag` ="035" ');
 			$row = $query2->getRow()->MaxBibId;
