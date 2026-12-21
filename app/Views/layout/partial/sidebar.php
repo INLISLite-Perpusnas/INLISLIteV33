@@ -6,7 +6,8 @@ $group = isset($user->category) ? $user->category : 'admin';
 
 // View partial dirender dalam scope tersendiri oleh CodeIgniter, sehingga
 // variabel lokal dari layout utama tidak selalu tersedia di sini.
-$sidebarSettingsRows = db_connect()->table('settingparameters')
+$sidebarSettingsRows = db_connect()
+    ->table('settingparameters')
     ->select('Name, Value')
     ->whereIn('Name', ['Logo', 'NamaPerpustakaan'])
     ->get()
@@ -424,6 +425,14 @@ $initials = strtoupper(mb_substr(preg_replace('/[^A-Za-z0-9]/', '', $username) ?
         body.sidebar-collapsed .nav-menu-argon li a {
             justify-content: flex-start;
             padding: 10px 12px;
+        }
+        
+        body.sidebar-collapsed .has-submenu.open > .submenu-argon {
+            display: block !important;
+        }
+
+        body.sidebar-collapsed .caret {
+            display: inline-block !important;
         }
     }
 </style>
