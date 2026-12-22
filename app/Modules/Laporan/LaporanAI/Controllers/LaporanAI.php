@@ -262,7 +262,7 @@ SQL Query:";
     public function exportToExcel()
     {
         try {
-            $sql = $this->request->getJSON()->sql ?? '';
+            $sql = $this->request->getPost('sql') ?? '';
             
             if (empty($sql)) {
                 throw new \Exception('SQL query is required');
