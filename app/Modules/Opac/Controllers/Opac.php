@@ -65,6 +65,7 @@ class Opac extends \Base\Controllers\BaseController
             'count' => $this->data['total_records'] ?? 0,
         ]] + $this->getCollectionTabs()
         : [];
+    $this->data['ebook_ids'] = $this->getEbookIds($this->data['catalogs'] ?? []);
     $this->data['opac_banners'] = $this->getOpacBanners();
     $this->data['worksheets']   = $this->getWorksheets();
     $this->logOpacSearch();
@@ -239,6 +240,36 @@ private function getCollectionTabBooks(string $type, int $limit): array
     }
 }
 
+// Ebook = katalog yang punya lokasi daring: MARC 856 berisi (bukan hanya kode subruas atau "-"),
+// atau link http di Catatan (MARC 500), tempat sebagian data impor menyimpan alamat e-book.
+private function ebookRuasCondition(string $alias): string
+{
+    return "(({$alias}.Tag = '856' AND {$alias}.Value NOT REGEXP " . $this->db->escape('^([[:space:]]|[$][a-z0-9]|-)*$') . ")"
+        . " OR ({$alias}.Tag = '500' AND {$alias}.Value REGEXP 'https?://'))";
+}
+
+// Tab E-Book di halaman jenis bahan Koleksi Digital (?tipe=ebook)
+private function applyEbookFilter($builder): void
+{
+    if ($this->request->getGet('tipe') !== 'ebook') {
+        return;
+    }
+    $builder->where('EXISTS (SELECT 1 FROM catalog_ruas r WHERE r.CatalogId = catalogs.ID AND ' . $this->ebookRuasCondition('r') . ')', null, false);
+}
+
+// ID katalog pada daftar yang termasuk ebook, untuk label di kartu
+private function getEbookIds(array $catalogs): array
+{
+    $ids = array_column(array_map(static fn($c) => (array) $c, $catalogs), 'ID');
+    if (!$ids) {
+        return [];
+    }
+    return array_column($this->db->table('catalog_ruas')->select('CatalogId')
+        ->whereIn('CatalogId', $ids)
+        ->where($this->ebookRuasCondition('catalog_ruas'), null, false)
+        ->get()->getResultArray(), 'CatalogId');
+}
+
 private function getOpacBanners()
 {
     try {
@@ -290,6 +321,7 @@ private function loadRegularCatalogs()
     if (!empty($worksheetId)) {
         $builder->where('Worksheet_id', (int) $worksheetId);
     }
+    $this->applyEbookFilter($builder);
 
     $catalogs = $builder->paginate($perPage, 'default', $currentPage);
     $pager    = $this->katalogModel->pager;
@@ -360,6 +392,7 @@ private function loadRegularCatalogscache()
         if (!empty($worksheetId)) {
             $builder->where('Worksheet_id', (int) $worksheetId);
         }
+        $this->applyEbookFilter($builder);
 
         $catalogs     = $builder->paginate($perPage, 'default', $currentPage);
         $pager        = $this->katalogModel->pager;

@@ -539,7 +539,7 @@ $layananMandiri = [
     ['show' => true, 'url' => base_url('buku-tamu'), 'icon' => 'fa-address-book', 'bg' => '#fae8ff', 'color' => '#c026d3', 'title' => 'Buku Tamu', 'desc' => 'Isi kunjungan'],
     ['show' => $usulanRow && strtoupper(trim((string) $usulanRow->Value)) === 'TRUE', 'url' => site_url('home/usulan-koleksi'), 'icon' => 'fa-book-open', 'bg' => '#ccfbf1', 'color' => '#0d9488', 'title' => 'Usulan Koleksi', 'desc' => 'Usulkan buku'],
     ['show' => true, 'url' => site_url('home/survey'), 'icon' => 'fa-list', 'bg' => '#ede9fe', 'color' => '#7c3aed', 'title' => 'Survei', 'desc' => 'Saran layanan'],
-    ['show' => true, 'url' => base_url('opac?search_by=Title&search=&Author=&Publisher=&Subject=&PublishYear=&Worksheet_id=2'), 'icon' => 'fa-desktop', 'bg' => '#dbeafe', 'color' => '#2563eb', 'title' => 'Koleksi Digital', 'desc' => 'Koleksi digital'],
+    ['show' => setting_enabled('is_layanan_koleksi_digital', true), 'url' => base_url('opac?search_by=Title&search=&Author=&Publisher=&Subject=&PublishYear=&Worksheet_id=2'), 'icon' => 'fa-desktop', 'bg' => '#dbeafe', 'color' => '#2563eb', 'title' => 'Koleksi Digital', 'desc' => 'Koleksi digital'],
 ];
 $layananMandiri = array_filter($layananMandiri, fn($item) => $item['show']);
 ?>
@@ -566,6 +566,31 @@ $layananMandiri = array_filter($layananMandiri, fn($item) => $item['show']);
         </div>
     </div>
 </section>
+
+<?php if (!empty($layanan_eksternal)): ?>
+<section class="mt-4" id="layanan-eksternal">
+    <div class="container">
+        <div class="layanan-card">
+            <div class="layanan-header">
+                <h4 class="fw-bold mb-1">Layanan Eksternal</h4>
+                <p class="text-muted mb-0">Akses layanan lain yang terhubung dengan perpustakaan.</p>
+            </div>
+            <div class="p-3 p-md-4">
+                <div class="layanan-grid">
+                    <?php foreach ($layanan_eksternal as $item): ?>
+                        <a href="<?= esc($item->link) ?>" class="layanan-tile" target="_blank" rel="noopener noreferrer">
+                            <span class="layanan-icon">
+                                <img src="<?= base_url('uploads/layanan-eksternal/' . $item->logo) ?>" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">
+                            </span>
+                            <span class="layanan-title"><?= esc($item->nama) ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
 
 <section class="py-5 mt-3 section-tone-1">
     <div class="container">
@@ -840,6 +865,63 @@ $layananMandiri = array_filter($layananMandiri, fn($item) => $item['show']);
     </section>
 <?php endif; ?>
 
+<?php if (!empty($koleksi_digital_books)): ?>
+    <section class="py-5 section-tone-2" id="koleksi-digital">
+        <div class="container">
+            <div class="sd-panel">
+                <div class="sd-panel-header d-flex justify-content-between align-items-center gap-3">
+                    <div>
+                        <h3 class="fw-bold mb-1 section-title">Koleksi Digital</h3>
+                        <p class="text-secondary mb-0">Koleksi dengan jenis bahan digital.</p>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="unggulan-nav" id="koleksiDigitalSliderPrev" aria-label="Sebelumnya">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <button type="button" class="unggulan-nav" id="koleksiDigitalSliderNext" aria-label="Berikutnya">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                        <a href="<?= base_url('opac?search_by=Title&search=&Worksheet_id=2') ?>" class="fw-semibold text-decoration-none ms-2 text-nowrap">Lihat semua <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                    </div>
+                </div>
+
+                <div class="sd-panel-body">
+                    <div class="sd-slider" id="koleksiDigitalSlider">
+                        <?php $defaultCover = base_url('assets/img/default-cover.webp'); ?>
+                        <?php foreach ($koleksi_digital_books as $book): ?>
+                            <?php
+                            $thumbUrl = get_catalog_thumb_url($book->CoverURL ?: '', 300, 450);
+                            $total    = (int) $book->TotalItem;
+                            $tersedia = (int) $book->TersediaItem;
+                            ?>
+                            <div class="popular-card-item">
+                                <a href="<?= base_url('opac/detail/' . $book->ID) ?>" class="sd-card text-decoration-none">
+                                    <div class="sd-cover-wrap mb-3">
+                                        <img src="<?= $thumbUrl ?>"
+                                             class="sd-cover"
+                                             alt="<?= esc($book->Title) ?>"
+                                             width="300"
+                                             height="450"
+                                             loading="lazy"
+                                             decoding="async"
+                                             onerror="this.onerror=null; this.src='<?= $defaultCover ?>';">
+                                        <?php if ($total > 0): ?>
+                                            <span class="sd-badge<?= $tersedia === 0 ? ' is-empty' : '' ?>">Tersedia <?= $tersedia ?> dari <?= $total ?> item</span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <h4 class="fs-6 fw-bold mb-2 line-clamp-2 text-dark" title="<?= esc($book->Title) ?>"><?= esc($book->Title) ?></h4>
+                                    <p class="text-secondary small mb-2 text-truncate" title="<?= esc($book->Author) ?>"><?= esc($book->Author ?: 'Anonim') ?></p>
+                                    <span class="text-secondary small mt-auto"><?= esc($book->PublishYear ?: '-') ?></span>
+                                </a>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+<?php endif; ?>
+
 <?php if (setting_enabled('is_berita', true)): ?>
 <section class="py-5 section-tone-1" id="berita">
     <div class="container my-4">
@@ -999,6 +1081,7 @@ $layananMandiri = array_filter($layananMandiri, fn($item) => $item['show']);
         initUnggulanSlider('seringDipinjamSlider', 'seringDipinjamSliderPrev', 'seringDipinjamSliderNext');
         initCardSlider('seringDibacaSlider', 'seringDibacaSliderPrev', 'seringDibacaSliderNext');
         initUnggulanSlider('koleksiTerbaruSlider', 'koleksiTerbaruSliderPrev', 'koleksiTerbaruSliderNext');
+        initUnggulanSlider('koleksiDigitalSlider', 'koleksiDigitalSliderPrev', 'koleksiDigitalSliderNext');
 
         function animateCounters() {
             document.querySelectorAll('.stat-number').forEach((element) => {

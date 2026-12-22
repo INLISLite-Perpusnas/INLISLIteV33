@@ -1,4 +1,4 @@
-<form id="frm" method="post" action="<?= base_url('anggota/edit/' . $anggota->ID) ?>">
+<form id="frm" method="post" action="<?= base_url(empty($mandiri) ? 'anggota/edit/' . $anggota->ID : 'anggota/online/simpan') ?>">
   <?= csrf_field() ?>
   <div class="form-group mt-1">
     <?php if (!$is_anggota) : ?>
@@ -16,13 +16,17 @@
   <!-- info personal -->
   <?= $this->include("Anggota\Views\section\component_update\info_personal"); ?>
   <!-- info anggota -->
-  <?= $this->include("Anggota\Views\section\component_update\info_anggota"); ?>
+  <div id="wrap_info_anggota">
+    <?= $this->include("Anggota\Views\section\component_update\info_anggota"); ?>
+  </div>
   <!-- info alamat -->
   <?= $this->include("Anggota\Views\section\component_update\info_alamat"); ?>
   <!-- info tambahan -->
   <?= $this->include("Anggota\Views\section\component_update\info_tambahan"); ?>
   <!-- upload foto -->
-  <?= $this->include("Anggota\Views\section\component_update\upload_foto"); ?>
+  <?php if (empty($mandiri)) : ?>
+    <?= $this->include("Anggota\Views\section\component_update\upload_foto"); ?>
+  <?php endif; ?>
 
   <div class="table-responsive my-4">
     <table class="table table-bordered table-striped mb-0">

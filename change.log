@@ -110,3 +110,6 @@ change.log 03 Desember 2026
 12. Menambahkan validasi cetak kartu anggota, jika nomor anggota atau jenis anggota kosong/tidak valid muncul pesan penyebabnya dan kembali ke daftar anggota (sebelumnya error "Attempt to read property jenisanggota on array")
 13. Nomor barcode dan nomor RFID pada tambah dan edit eksemplar bisa diisi manual, jika dikosongkan tetap dibuat otomatis berdasarkan nomor induk atau item ID sesuai pengaturan
 14. Menambahkan kolom pekerjaan dan pendidikan di daftar buku tamu anggota (diambil dari isian buku tamu, jika kosong dari data anggota) dan memperbaiki fungsi add() pada library DataTable
+15. Menambahkan fitur aksesibilitas (accessibility) pada halaman frontend, termasuk tombol navigasi keyboard, label ARIA, dan kontras warna yang lebih baik
+16. Menambahkan fitur layanan eksternal untuk menambahkan embed link ke website lain.
+17. Menambahkan fitur log catatan visitor pengunjung

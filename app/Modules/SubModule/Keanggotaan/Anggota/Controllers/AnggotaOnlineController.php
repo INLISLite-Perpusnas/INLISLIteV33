@@ -87,6 +87,79 @@ class AnggotaOnlineController extends \Base\Controllers\BaseController
     }
 
     // ----------------------------------------------------------------
+    // SIMPAN DATA DIRI OLEH ANGGOTA
+    // ----------------------------------------------------------------
+
+    /** Kolom Info Personal, Info Alamat, dan Info Tambahan. Kolom lain tidak boleh diubah anggota. */
+    private const SELF_FIELDS = [
+        'Fullname', 'IdentityType_id', 'IdentityNo', 'PlaceOfBirth', 'DateOfBirth', 'MaritalStatus_id',
+        'Agama_id', 'Sex_id', 'Email', 'Phone', 'Job_id', 'InstitutionName', 'InstitutionAddress',
+        'InstitutionPhone', 'JenjangPendidikan_id', 'Fakultas_id', 'Kelas_id', 'Jurusan_id',
+        'Address', 'RT', 'RW', 'AddressNow', 'RTNow', 'RWNow',
+    ];
+
+    /** Dikirim sebagai kode wilayah, disimpan sebagai nama. */
+    private const SELF_REGION_FIELDS = [
+        'Province', 'City', 'Kecamatan', 'Kelurahan', 'ProvinceNow', 'CityNow', 'KecamatanNow', 'KelurahanNow',
+    ];
+
+    public function simpan_profil()
+    {
+        $back = redirect()->to('/anggota/online?slug=profile');
+
+        // Data yang diubah selalu milik akun yang login, bukan ID dari form
+        $member = get_member(user()->username);
+        if (empty($member)) {
+            set_message('toastr_msg', 'Data anggota tidak ditemukan');
+            set_message('toastr_type', 'error');
+            return $back;
+        }
+
+        $data = [];
+        foreach (self::SELF_FIELDS as $field) {
+            $value = $this->request->getPost($field);
+            if (!is_string($value)) {
+                continue;
+            }
+            $value = trim($value);
+            $nullable = str_ends_with($field, '_id') || $field === 'DateOfBirth';
+            $data[$field] = ($value === '' && $nullable) ? null : $value;
+        }
+
+        $error = null;
+        $email = $data['Email'] ?? '';
+        if (empty($data['Fullname'])) {
+            $error = 'Nama Tidak boleh kosong';
+        } elseif ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $error = 'Format email tidak valid';
+        } elseif ($email !== '' && db_connect()->table('members')->where('Email', $email)->where('ID !=', $member->ID)->countAllResults() > 0) {
+            $error = 'Email ini sudah terdaftar sebagai anggota lain.';
+        }
+        if ($error !== null) {
+            set_message('toastr_msg', $error);
+            set_message('toastr_type', 'error');
+            return $back;
+        }
+
+        foreach (self::SELF_REGION_FIELDS as $field) {
+            $code = $this->request->getPost($field);
+            if (is_string($code) && $code !== '') {
+                $region = $this->regionModel->where('code', $code)->first();
+                if ($region) {
+                    $data[$field] = $region->name;
+                }
+            }
+        }
+
+        $data['UpdateBy'] = login_id();
+        $saved = $this->anggotaModel->update($member->ID, $data);
+
+        set_message('toastr_msg', $saved ? 'Data berhasil disimpan' : 'Data gagal disimpan');
+        set_message('toastr_type', $saved ? 'success' : 'error');
+        return $back;
+    }
+
+    // ----------------------------------------------------------------
     // PERPANJANGAN MASA BERLAKU
     // ----------------------------------------------------------------
 

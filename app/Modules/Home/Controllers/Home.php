@@ -46,6 +46,7 @@ class Home extends \Base\Controllers\BaseController
         } else {
             $pageData = [
                 'featured_books'       => $this->getFeaturedBooks(),
+                'koleksi_digital_books' => $this->getKoleksiDigitalBooks(),
                 'koleksi_unggulan_books' => $this->getKoleksiUnggulanBooks(),
                 'sering_dipinjam_books' => $this->getSeringDipinjamBooks(),
                 'sering_dibaca_books'   => $this->getSeringDibacaBooks(),
@@ -53,6 +54,7 @@ class Home extends \Base\Controllers\BaseController
                 'news'                 => $this->getNews(),
                 'banners'              => $this->getBannersData(),
                 'modules'              => $this->getLibraryModules(),
+                'layanan_eksternal'    => $this->getLayananEksternal(),
             ];
 
             if ($useCache) {
@@ -88,6 +90,38 @@ class Home extends \Base\Controllers\BaseController
                 ->select('(SELECT COUNT(*) FROM collections c2 WHERE c2.Catalog_id = cat.ID) AS TotalItem', false)
                 ->select('(SELECT COUNT(*) FROM collections c3 WHERE c3.Catalog_id = cat.ID AND c3.Status_id = 1) AS TersediaItem', false)
                 ->where('cat.IsOPAC', 1)
+                ->orderBy('cat.CreateDate', 'DESC')
+                ->limit($limit)
+                ->get()
+                ->getResult();
+        } catch (\Exception $e) {
+            return [];
+        }
+    }
+
+    /**
+     * Get koleksi digital (jenis bahan "Koleksi Digital", catalogs.Worksheet_id = 2).
+     * Tampil/tidak dan jumlah maksimal diatur di master-opac-koleksi-digital
+     * (settingparameters ShowKoleksiDigital & KoleksiDigitalShow).
+     */
+    private function getKoleksiDigitalBooks()
+    {
+        if (strtoupper((string) get_setting_parameter('ShowKoleksiDigital')) !== 'TRUE') {
+            return [];
+        }
+
+        $limit = (int) get_setting_parameter('KoleksiDigitalShow');
+        if ($limit < 1) {
+            $limit = 8;
+        }
+
+        try {
+            return $this->db->table('catalogs cat')
+                ->select('cat.ID, cat.Title, cat.Author, cat.PublishYear, cat.CoverURL')
+                ->select('(SELECT COUNT(*) FROM collections c2 WHERE c2.Catalog_id = cat.ID) AS TotalItem', false)
+                ->select('(SELECT COUNT(*) FROM collections c3 WHERE c3.Catalog_id = cat.ID AND c3.Status_id = 1) AS TersediaItem', false)
+                ->where('cat.IsOPAC', 1)
+                ->where('cat.Worksheet_id', 2)
                 ->orderBy('cat.CreateDate', 'DESC')
                 ->limit($limit)
                 ->get()
@@ -315,6 +349,23 @@ class Home extends \Base\Controllers\BaseController
     {
         try {
             return $this->bannerModel->where('active', 1)->where('category', 'Beranda')->orderBy('sort', 'ASC')->findAll();
+        } catch (\Exception $e) {
+            return [];
+        }
+    }
+
+    /**
+     * Layanan eksternal aktif, diatur di backoffice layanan-eksternal.
+     */
+    private function getLayananEksternal()
+    {
+        try {
+            return db_connect()->table('layanan_eksternal')
+                ->where('active', 1)
+                ->orderBy('sort', 'ASC')
+                ->orderBy('id', 'ASC')
+                ->get()
+                ->getResult();
         } catch (\Exception $e) {
             return [];
         }

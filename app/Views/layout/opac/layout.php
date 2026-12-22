@@ -377,6 +377,7 @@ $pageDescription = isset($meta_description)
         }
     </style>
     <?php endif; ?>
+    <link rel="stylesheet" href="<?= base_url('assets/css/accessibility.css') ?>">
 </head>
 
 <body>
@@ -577,6 +578,7 @@ $pageDescription = isset($meta_description)
         </script>
     <?php endif; ?>
 
+    <script src="<?= base_url('assets/js/accessibility.js') ?>"></script>
     <?= $this->renderSection('script') ?>
 </body>
 

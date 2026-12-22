@@ -939,6 +939,18 @@
                 ];
                 ?>
 
+                <?php if (empty($show_collection_tabs) && (string) ($worksheet_id ?? '') === '2'): ?>
+                    <?php
+                    $tabQuery = service('request')->getGet();
+                    $isEbook = ($tabQuery['tipe'] ?? '') === 'ebook';
+                    unset($tabQuery['tipe'], $tabQuery['page']);
+                    ?>
+                    <nav class="nav op-collection-tabs" aria-label="Kategori koleksi digital">
+                        <a class="op-collection-tab text-decoration-none<?= $isEbook ? '' : ' active' ?>" href="<?= base_url('opac') . '?' . esc(http_build_query($tabQuery), 'attr') ?>" <?= $isEbook ? '' : 'aria-current="page"' ?>>Semua</a>
+                        <a class="op-collection-tab text-decoration-none<?= $isEbook ? ' active' : '' ?>" href="<?= base_url('opac') . '?' . esc(http_build_query($tabQuery + ['tipe' => 'ebook']), 'attr') ?>" <?= $isEbook ? 'aria-current="page"' : '' ?>>E-Book</a>
+                    </nav>
+                <?php endif; ?>
+
                 <?php if (!empty($show_collection_tabs) && $display_groups): ?>
                     <div class="nav op-collection-tabs" role="tablist" aria-label="Jenis koleksi">
                         <?php foreach ($display_groups as $tab_key => $group): ?>
@@ -984,7 +996,7 @@
                                                 <img src="<?= $coverPath ?>" alt="Sampul <?= esc($bookTitle) ?>"
                                                     width="104" height="152" loading="lazy" decoding="async"
                                                     onerror="this.onerror=null;this.src='<?= $defaultCover ?>'">
-                                                <?php if (isset($c->ISDRM) && $c->ISDRM == 1): ?>
+                                                <?php if ((isset($c->ISDRM) && $c->ISDRM == 1) || in_array($bookID, $ebook_ids ?? [])): ?>
                                                     <span class="op-tag is-ebook">E-Book</span>
                                                 <?php endif; ?>
                                             </div>

@@ -6,6 +6,6 @@
 		</div>
 	</div>
 	<div class="card-body">
-		<?= $this->include("Anggota\Views\section\keanggotaan"); ?>
+		<?= view('Anggota\Views\section\keanggotaan', ['mandiri' => true]) ?>
 	</div>
 </div>

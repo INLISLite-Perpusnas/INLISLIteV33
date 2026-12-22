@@ -20,6 +20,7 @@ class Filters extends BaseConfig
      */
     public array $aliases = [
         'csrf' => CSRF::class,
+        'webvisitor' => \App\Filters\WebVisitor::class,
         'toolbar' => DebugToolbar::class,
         'honeypot' => Honeypot::class,
         'invalidchars' => InvalidChars::class,
@@ -113,6 +114,7 @@ class Filters extends BaseConfig
                     'master-nama-perpustakaan/backup-database',
                     'master-nama-perpustakaan/backup-uploads',
                     'api/member/*',
+                    'anggota/online/simpan', // anggota menyimpan datanya sendiri, pemilik ditentukan di controller
 
                     // --- PENGECUALIAN UNTUK CONTROLLER OPAC ---
                     'opac',
@@ -141,6 +143,7 @@ class Filters extends BaseConfig
             ],
         ],
         'after' => [
+            'webvisitor',
             // 'toolbar',
             // 'honeypot',
             // 'secureheaders',

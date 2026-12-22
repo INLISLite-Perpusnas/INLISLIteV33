@@ -51,6 +51,7 @@ $routes->group('anggota', ['namespace' => 'Anggota\Controllers'], function ($sub
 
     // === AnggotaOnlineController ===
     $subroutes->add('online',                 'AnggotaOnlineController::online');
+    $subroutes->post('online/simpan',          'AnggotaOnlineController::simpan_profil', ['filter' => 'csrf']);
     $subroutes->post('aktifkan_online',       'AnggotaOnlineController::aktifkan_online', ['filter' => 'csrf']);
     $subroutes->post('extend',                'AnggotaOnlineController::extend', ['filter' => 'csrf']);
     $subroutes->post('extend/(:segment)',     'AnggotaOnlineController::extend/$1', ['filter' => 'csrf']);

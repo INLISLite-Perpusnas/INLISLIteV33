@@ -252,6 +252,44 @@ CREATE TABLE IF NOT EXISTS `guestbook_kiosks` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 -- KiosBukuTamuAccessSeeder: menu dan permission ditulis oleh bagian 5.
 
+-- 2026-12-21-000002_AddLayananEksternal
+CREATE TABLE IF NOT EXISTS `layanan_eksternal` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `nama` varchar(100) NOT NULL,
+  `link` varchar(500) NOT NULL,
+  `logo` varchar(255) NOT NULL,
+  `sort` int unsigned NOT NULL DEFAULT 1,
+  `active` tinyint unsigned NOT NULL DEFAULT 1,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 2026-12-21-000003_AddWebVisitor
+CREATE TABLE IF NOT EXISTS `c_visitors` (
+  `id` mediumint unsigned NOT NULL AUTO_INCREMENT,
+  `slug` text,
+  `ip_address` varchar(255) DEFAULT NULL,
+  `ip_country` varchar(255) DEFAULT NULL,
+  `ip_regionName` varchar(255) DEFAULT NULL,
+  `ip_city` varchar(255) DEFAULT NULL,
+  `ip_lat` varchar(255) DEFAULT NULL,
+  `ip_lon` varchar(255) DEFAULT NULL,
+  `ip_isp` varchar(255) DEFAULT NULL,
+  `timestamp` datetime DEFAULT NULL,
+  `hits` varchar(255) DEFAULT NULL,
+  `sort` mediumint DEFAULT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `active` tinyint unsigned NOT NULL DEFAULT 1,
+  `created_by` int DEFAULT NULL,
+  `updated_by` int DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `deleted_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_c_visitors_visit` (`timestamp`, `ip_address`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Catat migrasi supaya `php spark migrate` tidak menjalankannya lagi
 CREATE TABLE IF NOT EXISTS `migrations` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
@@ -291,6 +329,15 @@ WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `version` = '2026-11-04-00000
 INSERT INTO `migrations` (`version`, `class`, `group`, `namespace`, `time`, `batch`)
 SELECT '2026-11-04-000002', 'App\\Database\\Migrations\\CreateGuestbookKiosks', 'default', 'App', UNIX_TIMESTAMP(), @migration_batch FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `version` = '2026-11-04-000002' AND `namespace` = 'App');
+INSERT INTO `migrations` (`version`, `class`, `group`, `namespace`, `time`, `batch`)
+SELECT '2026-12-21-000001', 'App\\Database\\Migrations\\AddOpacKoleksiDigital', 'default', 'App', UNIX_TIMESTAMP(), @migration_batch FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `version` = '2026-12-21-000001' AND `namespace` = 'App');
+INSERT INTO `migrations` (`version`, `class`, `group`, `namespace`, `time`, `batch`)
+SELECT '2026-12-21-000002', 'App\\Database\\Migrations\\AddLayananEksternal', 'default', 'App', UNIX_TIMESTAMP(), @migration_batch FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `version` = '2026-12-21-000002' AND `namespace` = 'App');
+INSERT INTO `migrations` (`version`, `class`, `group`, `namespace`, `time`, `batch`)
+SELECT '2026-12-21-000003', 'App\\Database\\Migrations\\AddWebVisitor', 'default', 'App', UNIX_TIMESTAMP(), @migration_batch FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `version` = '2026-12-21-000003' AND `namespace` = 'App');
 
 
 -- =====================================================================
@@ -2494,6 +2541,140 @@ WHERE history_permission.name = 'master-opac-histori-pencarian/access'
         AND existing.permission_id = report_permission.id
         AND existing.branch_id <=> source_grant.branch_id
   );
+
+INSERT INTO `settingparameters` (`Name`, `Value`)
+SELECT 'is_layanan_koleksi_digital', '1' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `settingparameters` WHERE `Name` = 'is_layanan_koleksi_digital');
+
+-- AddOpacKoleksiDigital: apply after RBAC replacement so sync does not erase it.
+INSERT INTO `c_menus` (`name`, `parent`, `controller`, `slug`, `icon`, `permission`, `type`, `category_id`, `category`, `sort`, `active`)
+SELECT 'Koleksi Digital', sibling.parent, 'master-opac-koleksi-digital', 'opac-koleksi-digital', 'fas fa-desktop',
+       sibling.permission, sibling.type, sibling.category_id, sibling.category, sibling.sort, 1
+FROM `c_menus` sibling
+WHERE sibling.controller = 'master-opac-koleksi-terbaru'
+  AND NOT EXISTS (SELECT 1 FROM `c_menus` menu WHERE menu.controller = 'master-opac-koleksi-digital');
+
+INSERT INTO `auth_permissions` (`name`, `route`, `menu`, `description`)
+SELECT CONCAT('master-opac-koleksi-digital/', actions.action), 'master-opac-koleksi-digital',
+       'Koleksi Digital', CONCAT('Permission ', actions.action, ' menu Koleksi Digital')
+FROM (SELECT 'access' AS action UNION ALL SELECT 'index' UNION ALL SELECT 'create' UNION ALL SELECT 'edit' UNION ALL SELECT 'delete') actions
+WHERE NOT EXISTS (
+    SELECT 1 FROM `auth_permissions` permission
+    WHERE permission.name = CONCAT('master-opac-koleksi-digital/', actions.action)
+);
+
+INSERT INTO `auth_groups_permissions` (`group_id`, `permission_id`, `category`, `branch_id`)
+SELECT source_grant.group_id, digital_permission.id, source_grant.category, source_grant.branch_id
+FROM `auth_permissions` source_permission
+JOIN `auth_groups_permissions` source_grant ON source_grant.permission_id = source_permission.id
+JOIN `auth_permissions` digital_permission
+  ON digital_permission.name = REPLACE(source_permission.name, 'koleksi-terbaru', 'koleksi-digital')
+WHERE source_permission.route = 'master-opac-koleksi-terbaru'
+  AND NOT EXISTS (
+      SELECT 1 FROM `auth_groups_permissions` existing
+      WHERE existing.group_id = source_grant.group_id
+        AND existing.permission_id = digital_permission.id
+        AND existing.branch_id <=> source_grant.branch_id
+  );
+
+INSERT INTO `settingparameters` (`Name`, `Value`)
+SELECT 'ShowKoleksiDigital', 'TRUE' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `settingparameters` WHERE `Name` = 'ShowKoleksiDigital');
+INSERT INTO `settingparameters` (`Name`, `Value`)
+SELECT 'KoleksiDigitalShow', '8' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `settingparameters` WHERE `Name` = 'KoleksiDigitalShow');
+
+-- AddLayananEksternal: apply after RBAC replacement so sync does not erase it.
+INSERT INTO `c_menus` (`name`, `parent`, `controller`, `slug`, `icon`, `permission`, `type`, `category_id`, `category`, `sort`, `active`)
+SELECT 'Layanan Eksternal', 0, 'layanan-eksternal', 'layanan-eksternal', 'fas fa-external-link-alt',
+       'access|index|create|edit|delete', 'menu', 1, 'backend-menu', 4, 1
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `c_menus` menu WHERE menu.controller = 'layanan-eksternal');
+
+INSERT INTO `auth_permissions` (`name`, `route`, `menu`, `description`)
+SELECT CONCAT('layanan-eksternal/', actions.action), 'layanan-eksternal',
+       'Layanan Eksternal', CONCAT('Permission ', actions.action, ' menu Layanan Eksternal')
+FROM (SELECT 'access' AS action UNION ALL SELECT 'index' UNION ALL SELECT 'create' UNION ALL SELECT 'edit' UNION ALL SELECT 'delete') actions
+WHERE NOT EXISTS (
+    SELECT 1 FROM `auth_permissions` permission
+    WHERE permission.name = CONCAT('layanan-eksternal/', actions.action)
+);
+
+-- Hak akses disamakan dengan menu Banner
+INSERT INTO `auth_groups_permissions` (`group_id`, `permission_id`, `category`, `branch_id`)
+SELECT source_grant.group_id, new_permission.id, source_grant.category, source_grant.branch_id
+FROM `auth_permissions` source_permission
+JOIN `auth_groups_permissions` source_grant ON source_grant.permission_id = source_permission.id
+JOIN `auth_permissions` new_permission ON new_permission.route = 'layanan-eksternal'
+  AND SUBSTRING_INDEX(new_permission.name, '/', -1) = SUBSTRING_INDEX(source_permission.name, '/', -1)
+WHERE source_permission.name IN ('cms/banner/access', 'cms/banner/index', 'cms/banner/create', 'cms/banner/edit', 'cms/banner/delete')
+  AND NOT EXISTS (
+      SELECT 1 FROM `auth_groups_permissions` existing
+      WHERE existing.group_id = source_grant.group_id
+        AND existing.permission_id = new_permission.id
+        AND existing.branch_id <=> source_grant.branch_id
+  );
+
+-- Admin selalu mendapat akses, walaupun menu Banner belum punya hak akses
+INSERT INTO `auth_groups_permissions` (`group_id`, `permission_id`, `category`, `branch_id`)
+SELECT admin_group.id, new_permission.id, 0, 0
+FROM `auth_groups` admin_group
+JOIN `auth_permissions` new_permission ON new_permission.route = 'layanan-eksternal'
+WHERE admin_group.name = 'admin'
+  AND NOT EXISTS (
+      SELECT 1 FROM `auth_groups_permissions` existing
+      WHERE existing.group_id = admin_group.id
+        AND existing.permission_id = new_permission.id
+  );
+
+-- AddWebVisitor: apply after RBAC replacement so sync does not erase it.
+-- Grup menu Pengaturan Opac dibuat bila belum ada
+INSERT INTO `c_menus` (`name`, `parent`, `controller`, `slug`, `icon`, `permission`, `type`, `category_id`, `category`, `sort`, `active`)
+SELECT 'Pengaturan Opac', 0, 'pengaturan-opac', 'pengaturan-opac', 'fas fa-globe', 'access', 'menu', 1, 'backend-menu', 83, 1
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `c_menus` menu WHERE menu.controller = 'pengaturan-opac');
+
+INSERT INTO `c_menus` (`name`, `parent`, `controller`, `slug`, `icon`, `permission`, `type`, `category_id`, `category`, `sort`, `active`)
+SELECT 'Pengunjung Web', parent.id, 'web-visitor', 'web-visitor', 'fas fa-chart-line', 'access|index|edit',
+       'menu', 1, 'backend-menu', 9, 1
+FROM `c_menus` parent
+WHERE parent.controller = 'pengaturan-opac'
+  AND NOT EXISTS (SELECT 1 FROM `c_menus` menu WHERE menu.controller = 'web-visitor');
+
+-- Pindahkan menu yang sebelumnya berada di bawah Laporan
+UPDATE `c_menus` menu
+JOIN `c_menus` parent ON parent.controller = 'pengaturan-opac'
+SET menu.parent = parent.id, menu.permission = 'access|index|edit', menu.sort = 9
+WHERE menu.controller = 'web-visitor';
+
+INSERT INTO `auth_permissions` (`name`, `route`, `menu`, `description`)
+SELECT 'pengaturan-opac/access', 'pengaturan-opac', 'Pengaturan Opac', 'Akses menu Pengaturan Opac'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `auth_permissions` permission WHERE permission.name = 'pengaturan-opac/access');
+
+INSERT INTO `auth_permissions` (`name`, `route`, `menu`, `description`)
+SELECT CONCAT('web-visitor/', actions.action), 'web-visitor',
+       'Pengunjung Web', CONCAT('Permission ', actions.action, ' menu Pengunjung Web')
+FROM (SELECT 'access' AS action UNION ALL SELECT 'index' UNION ALL SELECT 'edit') actions
+WHERE NOT EXISTS (
+    SELECT 1 FROM `auth_permissions` permission
+    WHERE permission.name = CONCAT('web-visitor/', actions.action)
+);
+
+INSERT INTO `auth_groups_permissions` (`group_id`, `permission_id`, `category`, `branch_id`)
+SELECT admin_group.id, new_permission.id, 0, 0
+FROM `auth_groups` admin_group
+JOIN `auth_permissions` new_permission ON new_permission.route IN ('web-visitor', 'pengaturan-opac')
+WHERE admin_group.name = 'admin'
+  AND NOT EXISTS (
+      SELECT 1 FROM `auth_groups_permissions` existing
+      WHERE existing.group_id = admin_group.id
+        AND existing.permission_id = new_permission.id
+  );
+
+INSERT INTO `settingparameters` (`Name`, `Value`)
+SELECT 'is_web_visitor', '1' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `settingparameters` WHERE `Name` = 'is_web_visitor');
 
 COMMIT;
 
